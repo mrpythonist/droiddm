@@ -37,7 +37,7 @@ Repo: mrpythonist/droiddm (empty at start).
   DEVELOPMENT_STATUS.md)" --source-dir ~/workspace/droiddm --paths-file
   ~/workspace/droiddm-phase1-paths.nul — then read the files back and
   advance the sync record with the new commit SHA.
-- Head after push: NOT PUSHED (approval timed out, head still 07df9140).
+- Head after push: PUSHED 2026-11-30 08:42 PKT on interactive retry, head 8a3cd571d1e954261b1a28ed81fced69d2798631, read-back verified (build.gradle.kts matches local). Gradle release build still BLOCKED on sandbox TCP (other_tcp); items 12-15 remain unchecked until that is enabled.
 
 ---
 
