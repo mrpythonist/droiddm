@@ -1,0 +1,13 @@
+# Gradle
+.gradle/
+build/
+# Local SDK location and signing config: never commit.
+local.properties
+# Android Studio
+.idea/
+*.iml
+# The wrapper jar is a binary and cannot be pushed through the GitHub
+# snapshot route; regenerate it with `gradle wrapper` after cloning.
+gradle/wrapper/gradle-wrapper.jar
+# OS
+.DS_Store

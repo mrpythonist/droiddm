@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DroidDM</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_page1_title">A floating download button</string>
+    <string name="onboarding_page1_body">DroidDM shows a small button over other apps while media is playing, so you can download a direct file without switching apps.</string>
+    <string name="onboarding_page2_title">Only what is actually downloadable</string>
+    <string name="onboarding_page2_body">YouTube, Facebook and Instagram do not expose a downloadable file, and DroidDM never pretends otherwise. When nothing downloadable is available, it says so instead of offering a fake download.</string>
+    <string name="onboarding_page3_title">Permissions, in plain language</string>
+    <string name="onboarding_page3_body">Overlay permission draws the button. Notification access lets DroidDM see what is playing. Notifications show download progress. Nothing leaves your device.</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_finish">Get started</string>
+
+    <!-- Home -->
+    <string name="home_title">DroidDM</string>
+    <string name="home_subtitle">Floating download assistant</string>
+    <string name="home_status_title">Status</string>
+    <string name="home_floating_button">Floating button</string>
+    <string name="home_playback_detection">Playback detection</string>
+    <string name="home_downloads">Downloads</string>
+    <string name="status_ready">Ready</string>
+    <string name="status_not_set_up">Not set up</string>
+    <string name="status_coming_in_phase">Arrives in Phase %1$d</string>
+    <string name="home_no_downloads">No downloads yet. Download support arrives in Phase 4.</string>
+    <string name="home_setup_permissions">Set up permissions</string>
+    <string name="home_how_it_works">How it works</string>
+    <string name="home_version">Version %1$s</string>
+
+    <!-- Permissions -->
+    <string name="permissions_title">Permissions</string>
+    <string name="permissions_intro">DroidDM needs these to work. Each one is granted by you, and each can be taken away again in Settings at any time.</string>
+    <string name="perm_overlay_title">Display over other apps</string>
+    <string name="perm_overlay_body">Draws the floating download button over other apps. Without it there is no floating button.</string>
+    <string name="perm_listener_title">Notification access</string>
+    <string name="perm_listener_body">Lets DroidDM read active media sessions: which app is playing, and the title when the app publishes it. No message content is read. Playback detection arrives in Phase 3.</string>
+    <string name="perm_notifications_title">Notifications</string>
+    <string name="perm_notifications_body">Shows download progress and completion. On Android 13 and later this is a runtime permission.</string>
+    <string name="perm_granted">Granted</string>
+    <string name="perm_not_granted">Not granted</string>
+    <string name="perm_open_settings">Open Settings</string>
+    <string name="perm_allow">Allow</string>
+    <string name="perm_back">Back</string>
+</resources>

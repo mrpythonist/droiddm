@@ -17,12 +17,30 @@ Rejected: Flutter, React Native, Electron, any Node runtime inside the app. All 
 | Kotlin | 2.4.21 (8 Oct 2026) | JetBrains releases page. 2.5.0 is still RC, planned Dec 2026, not used. |
 | Android Gradle Plugin | 9.5.0 (Oct 2026) | Android Developers AGP 9.5.0 release notes. Supports API 37, needs Gradle 9.6.0 and JDK 17. |
 | Gradle | 9.6.0 | AGP 9.5.0 compatibility table. |
-| JDK | 17 | AGP 9.5.0 minimum and default. |
+| JDK | 17.0.21.1 (Temurin) | Installed and verified in Phase 1. |
 | compileSdk / targetSdk | 36 | Play requires targetSdk 36 for new apps and updates since 31 Aug 2026; the extension to 1 Nov 2026 has expired. |
 | minSdk | 26 (Android 8.0) | Spec requirement. TYPE_APPLICATION_OVERLAY, the only supported overlay type, starts here. |
 | Build tools | 36.0.0 | AGP 9.5.0 default. |
-| Compose BOM | 2026.11.00 | Current BOM line observed in active projects in Nov 2026. Pin and verify by Gradle resolution in Phase 1. |
+| Compose BOM | 2026.11.01 | Phase 1 correction: Phase 0 listed 2026.11.00, which does not exist. 2026.11.01 is the latest BOM per Google Maven metadata, verified 2026-11-29. |
 | OkHttp | 5.5.1 | Current stable OkHttp line observed Nov 2026. Fallback is 4.12.0 if 5.x causes a problem in Phase 4. |
+| core-ktx | 1.20.0-alpha01 | Phase 1 correction: the ktx extensions moved into core itself, so this artifact is empty (0 classes). It must match core 1.20.0-alpha01, which Compose UI 1.14.0-alpha01 pulls in; core-ktx 1.18.0 duplicates core's classes and breaks R8/d8. |
+
+Phase 1 verification notes (2026-11-29):
+
+- The Gradle build itself could not run in the build VM: the Gradle daemon
+  needs loopback TCP and the sandbox blocks direct TCP (`other_tcp: Deny`).
+  The toolchain was verified instead by resolving every dependency from
+  Google Maven / Maven Central (128 artifacts, max-version conflict
+  resolution, same rule Gradle uses), compiling all sources with kotlinc
+  2.4.21 + the Compose compiler plugin, linking resources with aapt2, and
+  dexing with d8. All 7 unit tests pass. The Gradle release build, R8 run,
+  and shrunk baseline APK size are still pending and need direct TCP
+  enabled for the build machine.
+- Dependency resolution also corrected the BOM version (2026.11.00 does not
+  exist; 2026.11.01 is latest) and core-ktx (1.20.0-alpha01, see table).
+- d8 (build-tools 36.0.0, R8 8.10.9) warns that it cannot parse Kotlin
+  2.4.21 metadata for some stdlib classes. Warnings only; dexing succeeds.
+  The Gradle build may show the same warnings until AGP ships a newer R8.
 
 Android 17 (API 37) is stable as of June 2026, but targetSdk stays at 36 for v1.0.0. Targeting 37 is a Phase 7 compatibility check, not a Phase 1 risk.
 

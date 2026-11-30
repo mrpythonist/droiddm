@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Simple download arrow. Final branding and icon land in Phase 11. -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,26 L54,60 M40,48 L54,62 L68,48"
+        android:strokeWidth="7"
+        android:strokeColor="#FFB300"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M34,78 L74,78"
+        android:strokeWidth="7"
+        android:strokeColor="#FFB300"
+        android:strokeLineCap="round" />
+</vector>

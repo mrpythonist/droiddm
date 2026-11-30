@@ -42,22 +42,49 @@ DroidDM does not record your screen, read private messages, collect browsing his
 
 ## Status
 
-Phase 0, Research and Feasibility (v0.0.1), is complete. The app itself does not exist yet. See DEVELOPMENT_STATUS.md for the full checklist, and DEVELOPMENT_ROADMAP.md for the phase plan.
+Phase 1, Project Foundation (v0.1.0), is implemented. The app shell builds
+and its unit tests pass, but the Gradle release build is blocked in the
+build VM (see Build below). See DEVELOPMENT_STATUS.md for the full
+checklist, and DEVELOPMENT_ROADMAP.md for the phase plan.
 
 Current phase work:
 
 - Phase 0 v0.0.1: research and documentation. Done.
-- Phase 1 v0.1.0: project foundation and first release APK. Next.
+- Phase 1 v0.1.0: project foundation. Implemented; Gradle release APK
+  pending the environment fix below.
+- Phase 2 v0.2.0: floating overlay engine. Next.
 
 ## Build
 
-Build instructions will be added in Phase 1, once the Gradle project exists. The planned toolchain is:
+Prerequisites: JDK 17 and the Android SDK (platform 36, build-tools 36.0.0).
+Set `sdk.dir` in `local.properties` (never committed), then:
 
-- Kotlin 2.4.21
-- Android Gradle Plugin 9.5.0, Gradle 9.6.0, JDK 17
+```sh
+chmod +x gradlew   # the snapshot push cannot carry the executable bit
+./gradlew assembleRelease   # R8 + resource shrinking, version 0.1.0
+./gradlew testDebugUnitTest # unit tests
+```
+
+The release build is currently signed with the debug key so a baseline APK
+can be measured. Real release signing is Aqib-only and lands in Phase 11.
+
+Verified toolchain (Phase 1, 2026-11-29):
+
+- Kotlin 2.4.21, Android Gradle Plugin 9.5.0, Gradle 9.6.0, JDK 17.0.21.1
+  (Temurin)
 - compileSdk 36, targetSdk 36, minSdk 26
-- Jetpack Compose BOM 2026.11.00, Material 3
-- OkHttp 5.5.1 for custom downloads, Android DownloadManager for ordinary downloads
+- Jetpack Compose BOM **2026.11.01** (Phase 0 listed 2026.11.00; that version
+  does not exist), Material 3
+- OkHttp 5.5.1 for custom downloads (Phase 4), Android DownloadManager for
+  ordinary downloads
+
+Environment note: the Gradle daemon needs loopback TCP. In sandboxes where
+direct TCP is blocked, `./gradlew` fails with "Could not dispatch a message
+to the daemon". Enable direct TCP for the build machine (in Muse: Settings
+-> Permissions -> Direct network protocols -> other_tcp), then retry the
+build. The code itself was verified in Phase 1 with the toolchain directly
+(kotlinc + aapt2 + d8); see CHANGELOG.md for the manual-verification
+results and limits.
 
 ## Documentation
 

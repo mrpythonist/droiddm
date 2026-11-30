@@ -8,8 +8,36 @@ Minimum Android: Android 8.0 (API 26)
 Target APK Size: ≤ 10 MB per ABI (optimization target)
 Release Target: v1.0.0
 
-Status: Phase 0 complete 2026-11-29. Phases 1-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT.
+Status: Phase 0 complete 2026-11-29. Phase 1 implemented 2026-11-29, Gradle release build BLOCKED (see run note below). Phases 2-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT.
 Repo: mrpythonist/droiddm (empty at start).
+
+---
+
+## Run notes
+
+### 2026-11-29 — Phase 1 v0.1.0: implemented, Gradle release build blocked
+
+- Implemented: Gradle Kotlin DSL project (AGP 9.5.0, Kotlin 2.4.21, Gradle 9.6.0, JDK 17.0.21.1 Temurin), compileSdk/targetSdk 36, minSdk 26, Compose BOM 2026.11.01, Material 3, dark-first theme, navigation (onboarding/home/permissions), 3-page onboarding with DataStore persistence, permission management (overlay / notification access / notifications, live state, Settings intents, runtime prompt), home status dashboard, release buildType with R8 + resource shrinking config and ProGuard rules.
+- Toolchain corrections found by verification: Compose BOM 2026.11.00 does not exist, latest is 2026.11.01; core-ktx must be 1.20.0-alpha01 (empty artifact; ktx merged into core 1.20.0-alpha01 — core-ktx 1.18.0 duplicates core's classes and breaks R8/d8). Both fixed in the version catalog.
+- Verification (manual toolchain, Gradle daemon unusable): all 14 main Kotlin sources compile with kotlinc 2.4.21 + Compose compiler plugin (0 errors, 0 warnings after a LocalLifecycleOwner deprecation fix); resources + manifest link with aapt2; 7 unit tests pass (PermissionStateTest 4, OnboardingStateTest 3); d8 dexes cleanly; a manual signed APK was produced: 8,729,519 bytes, unshrunk, no library resources, no versionCode/Name, debug-signed with a throwaway key. It is verification evidence only, NOT the release build.
+- BLOCKER: the Gradle daemon needs loopback TCP and this VM's sandbox blocks direct TCP (other_tcp: Deny). `./gradlew` fails with "Could not dispatch a message to the daemon" (verified with a Java socket test: the sandbox injects the denial). The Gradle release APK, R8 run, resource-shrinking run, and shrunk baseline APK size are pending. Fix (Aqib or a settings change): enable Direct network protocols / other_tcp in Muse settings, then run `./gradlew assembleRelease` on a machine with TCP allowed. Until then Phase 1 items 12-15 stay unchecked.
+- Build env installed under ~/workspace/ (persists): JDK 17.0.21.1 at ~/workspace/jdk-17, Android SDK at ~/workspace/android-sdk (platform 36 r02, build-tools 36.0.0, platform-tools 37.0.3), Gradle 9.6.0 at ~/workspace/gradle-9.6.0, kotlinc 2.4.21 CLI at ~/workspace/kotlinc. Gradle proxy config at ~/.gradle/gradle.properties (600, outside the repo).
+- `gradle-wrapper.jar` is NOT in the repo (binary, cannot be pushed via snapshot-push). Regenerate with `gradle wrapper` after cloning.
+- Manual verification tooling + APK saved under hidden_files/manual-verify/.
+- PUSH BLOCKED: the snapshot push was attempted twice (07:49 and 08:28 UTC);
+  both approval requests timed out with no approver in this detached cron
+  run (Phase 0's push was approved from an interactive side chat). Head is
+  still 07df9140; no files landed and no partial state exists. The 39 files
+  are complete locally at ~/workspace/droiddm with the manifest at
+  ~/workspace/droiddm-phase1-paths.nul and the sync record correctly still
+  at 07df9140. Retry from an interactive session (or the next run, if an
+  approver is present) with: /opt/hatch/bin/github push-files --owner
+  mrpythonist --repo droiddm --branch main --message "Phase 1 v0.1.0:
+  project foundation (Gradle release build blocked by sandbox TCP; see
+  DEVELOPMENT_STATUS.md)" --source-dir ~/workspace/droiddm --paths-file
+  ~/workspace/droiddm-phase1-paths.nul — then read the files back and
+  advance the sync record with the new commit SHA.
+- Head after push: NOT PUSHED (approval timed out, head still 07df9140).
 
 ---
 
@@ -34,17 +62,17 @@ Repo: mrpythonist/droiddm (empty at start).
 
 ## Phase 1 – Project Foundation (v0.1.0)
 
-- [ ] Initialize native Kotlin Android project
-- [ ] Configure Gradle Kotlin DSL
-- [ ] Configure Android SDK versions
-- [ ] Configure Jetpack Compose
-- [ ] Configure Material 3
-- [ ] Establish application architecture
-- [ ] Implement application theme
-- [ ] Implement navigation
-- [ ] Implement onboarding screens
-- [ ] Implement permission management
-- [ ] Configure release build
+- [x] Initialize native Kotlin Android project
+- [x] Configure Gradle Kotlin DSL
+- [x] Configure Android SDK versions
+- [x] Configure Jetpack Compose
+- [x] Configure Material 3
+- [x] Establish application architecture
+- [x] Implement application theme
+- [x] Implement navigation
+- [x] Implement onboarding screens
+- [x] Implement permission management
+- [x] Configure release build
 - [ ] Configure R8 optimization
 - [ ] Configure resource shrinking
 - [ ] Generate initial release APK
