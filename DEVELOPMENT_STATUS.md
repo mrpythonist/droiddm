@@ -208,36 +208,74 @@ Repo: mrpythonist/droiddm (empty at start).
 
 ## Phase 4 – Download Engine (v0.4.0)
 
-- [ ] Design download task model
-- [ ] Implement direct HTTP/HTTPS downloads
-- [ ] Implement URL validation
-- [ ] Integrate Android DownloadManager
-- [ ] Implement custom OkHttp downloader where necessary
-- [ ] Implement MIME-type detection
-- [ ] Implement filename detection
-- [ ] Implement Content-Disposition handling
-- [ ] Detect content length
-- [ ] Implement streaming downloads
-- [ ] Implement download queue
-- [ ] Implement concurrent download limits
-- [ ] Implement progress tracking
-- [ ] Implement download speed calculation
-- [ ] Implement remaining-time estimation
-- [ ] Implement cancellation
-- [ ] Implement pause functionality where supported
-- [ ] Implement HTTP Range-based resume
-- [ ] Validate ETag and resource identity
-- [ ] Implement retry functionality
-- [ ] Handle network interruptions
-- [ ] Handle expired URLs
-- [ ] Handle HTTP errors
-- [ ] Handle insufficient storage
-- [ ] Implement safe filenames
-- [ ] Prevent unsafe file paths
-- [ ] Implement duplicate download detection
-- [ ] Implement download history
-- [ ] Implement file integrity verification
+- [x] Design download task model
+- [x] Implement direct HTTP/HTTPS downloads
+- [x] Implement URL validation
+- [x] Integrate Android DownloadManager
+- [x] Implement custom OkHttp downloader where necessary
+- [x] Implement MIME-type detection
+- [x] Implement filename detection
+- [x] Implement Content-Disposition handling
+- [x] Detect content length
+- [x] Implement streaming downloads
+- [x] Implement download queue
+- [x] Implement concurrent download limits
+- [x] Implement progress tracking
+- [x] Implement download speed calculation
+- [x] Implement remaining-time estimation
+- [x] Implement cancellation
+- [x] Implement pause functionality where supported
+- [x] Implement HTTP Range-based resume
+- [x] Validate ETag and resource identity
+- [x] Implement retry functionality
+- [x] Handle network interruptions
+- [x] Handle expired URLs
+- [x] Handle HTTP errors
+- [x] Handle insufficient storage
+- [x] Implement safe filenames
+- [x] Prevent unsafe file paths
+- [x] Implement duplicate download detection
+- [x] Implement download history
+- [x] Implement file integrity verification
 - [ ] Test large file downloads
+
+### Run note — 2026-12-01 (Phase 4 v0.4.0, build-and-verify only, not pushed)
+
+29 of 30 items checked. `./gradlew assembleRelease testDebugUnitTest`:
+BUILD SUCCESSFUL in 13m 4s. 144/144 unit tests pass (77 new Phase 4).
+Release APK 1,726,860 bytes (1.65 MiB), versionCode 4, versionName
+0.4.0, compileSdk/targetSdk 36, minSdk 26, debug-signed, aapt2
+verified. R8 ran (48,020 removed entries), resource shrinking ran.
+APK up 373,375 bytes from v0.3.0 (OkHttp, okio, engine); still well
+under the 10 MB target.
+
+Engine: `core/download/` — DownloadTask/DownloadState/DownloadError,
+UrlValidator, MimeTypeResolver, FileNameResolver (Content-Disposition,
+MIME wins over URL extension), ResumePolicy (Range/If-Range),
+RetryPolicy (3 attempts, 1s/2s/4s, retryable only), SpeedTracker
+(5 s window, ETA), OkHttpDownloader (HEAD first, 8 KiB streaming,
+SHA-256 while streaming), DownloadQueue (2 concurrent, duplicate
+detection), DownloadEngine (queue, workers, pause with .meta sidecar,
+cancel, retry from scratch, recovery as PAUSED), DownloadHistoryStore
+(DataStore JSON, cap 100), SystemDownloadManager hand-off,
+IntegrityVerifier (SHA-256, Digest header), MiniJson (no JSON library).
+Home has a minimal download card. OkHttp 4.12.0, not 5.5.1: the 5.5.1
+Android artifact needs compileSdk 37, which Google has not published
+(build failed on checkReleaseAarMetadata; see TECHNICAL_DECISIONS
+section 17). Downloads run on the application scope; the dataSync
+foreground service and MediaStore/public Downloads arrive in Phase 7.
+Files go to the app-private files directory in v0.4.0.
+
+Three real bugs found and fixed by the tests: resume hash covered
+only newly streamed bytes (now seeded from the partial file), MIME
+type did not win over a disagreeing URL extension, loopback test
+server sent no Content-Length on HEAD.
+
+Unchecked: "Test large file downloads" — a 32 MiB loopback download
+streamed and hash-verified, but large-file behaviour on a real mobile
+network needs a phone (Aqib-only). Also unverified live: the full-disk
+refusal path and the engine retry loop end to end (policy is
+unit-tested). Next: Phase 5 v0.5.0, after v0.4.0 is pushed.
 
 ## Phase 5 – Media and Download Integration (v0.5.0)
 

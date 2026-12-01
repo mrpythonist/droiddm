@@ -1,9 +1,9 @@
 # DroidDM Architecture
 
-Version: Phase 3, v0.3.0, 2026-12-01
-Status: Phases 0-3 implemented. The overlay engine follows this contract;
+Version: Phase 4, v0.4.0, 2026-12-01
+Status: Phases 0-4 implemented. The overlay engine follows this contract;
 deviations found during implementation are recorded inline below and in
-TECHNICAL_DECISIONS.md sections 15 and 16. If a later phase finds a reason to
+TECHNICAL_DECISIONS.md sections 15, 16, and 17. If a later phase finds a reason to
 change it, update this file in the same phase.
 
 ## Goals
@@ -42,14 +42,23 @@ app/
     DetectionHub.kt             (Phase 3: StateFlow snapshot + diagnostics)
     DroidDMAccessibilityService.kt (Phase 3: narrow, hints-only service)
     AccessibilityEventFilter.kt (Phase 3: pure event gate)
-  download/
-    DownloadManager.kt
-    DownloadRepository.kt
-    DownloadTask.kt
-    DownloadState.kt
-    DownloadValidator.kt
-    HttpDownloader.kt
-    DownloadQueue.kt
+  download/        (Phase 4: download engine)
+    DownloadTask.kt             task model + DownloadState + DownloadError
+    UrlValidator.kt             http/https validation, normalisation
+    MimeTypeResolver.kt         MIME type from header/extension, downloadability
+    FileNameResolver.kt         Content-Disposition, safe + unique filenames
+    ResumePolicy.kt             Range/If-Range decision, Content-Range parsing
+    RetryPolicy.kt              retryable errors, exponential backoff
+    SpeedTracker.kt             rolling speed + ETA
+    OkHttpDownloader.kt         streaming OkHttp downloader, Range resume
+    DownloadHistory.kt          history records + DataStore JSON codec
+    DownloadMetadata.kt         partial-download sidecar codec
+    DownloadQueue.kt            queue, 2 concurrent, duplicate detection
+    DownloadEngine.kt           orchestration: queue, workers, resume, retry
+    DownloadHistoryStore.kt     DataStore history persistence
+    SystemDownloadManager.kt    hand-off to the system DownloadManager
+    IntegrityVerifier.kt        SHA-256 verification, Digest header
+    MiniJson.kt                 tiny JSON writer/parser, no JSON library
   ui/
     onboarding/
     dashboard/
@@ -138,15 +147,15 @@ Two download paths, chosen by the task:
 1. Android `DownloadManager` for ordinary direct downloads. It handles retries, connectivity changes, and system notifications.
 2. Custom OkHttp downloader for downloads that need pause and resume with HTTP Range, progress, speed, and ETA. Streaming writes only, never load a whole file into memory.
 
-`DownloadValidator` checks a URL before any download: scheme must be http or https, host must be present, redirects are followed only to http or https, and the final response must be a downloadable type, not an HTML login or error page pretending to be a file.
+`UrlValidator` checks a URL before any download: scheme must be http or https, no credentials, no whitespace, host must be present. Redirects are followed only to http or https (OkHttp is configured to reject other schemes). `MimeTypeResolver` decides whether a response is a downloadable type, not an HTML login or error page pretending to be a file.
 
-`DownloadQueue` holds tasks, enforces the simultaneous download limit from settings, and de-duplicates by URL and destination filename.
+`DownloadQueue` holds tasks, enforces the simultaneous download limit (2 in this phase), and de-duplicates by normalised URL while a task is active.
 
-Resume validation, before resuming a partial file: server must support Range, resource identity must match by ETag or Last-Modified where the server sends one, and the stored size must be less than the total size. If any check fails, restart from the beginning instead of corrupting the file.
+Resume validation, before resuming a partial file: server must support Range, resource identity must match by ETag where the server sends one, and the stored size must be less than the total size. If any check fails, restart from the beginning instead of corrupting the file. Resume is sent as `Range` plus `If-Range` (ETag); a server that ignores the range and answers 200 restarts the file.
 
-Storage: files go to the public Downloads collection through MediaStore on Android 10 and later, or a user-chosen folder through SAF. Filenames are sanitized: no path separators, no traversal, no control characters, and a unique suffix on collision. Partial files use a `.part` suffix and are only renamed on verified completion.
+Phase 4 deviation from the original plan: storage is the app-private files directory, not the public Downloads collection through MediaStore. MediaStore and the user-chosen download folder arrive in Phase 7 with the download-location setting. The app-private directory needs no storage permission, so v0.4.0 asks for nothing new, and completed files are still shareable from the app. Filenames are sanitized: no path separators, no traversal, no control characters, and a unique suffix on collision. Partial files use a `.partial` suffix and are only renamed on verified completion. Interrupted downloads keep their partial file plus a `.meta` sidecar, and are recovered as PAUSED on the next launch.
 
-State is kept in a small local store for download metadata and history. DataStore for preferences. Room only if the metadata queries in Phase 4 prove they need it; do not add it for fashion.
+State is kept in a small DataStore JSON history store (100 records, corrupt entries skipped). Room was not needed: history is a single append-mostly list with no queries beyond "latest first". See TECHNICAL_DECISIONS.md section 17.
 
 ### UI
 
@@ -162,7 +171,7 @@ Onboarding explains, in order, what the app does, how the overlay works, what no
   `startForeground()` at once, and is `START_STICKY` so the button comes
   back after a system kill. Swiping the app away does not stop it; the
   user turns it off from Home or the notification.
-- Download progress uses a notification channel for downloads. A foreground service of type `dataSync` runs only while a download is active, calls `startForeground()` within 10 seconds, and stops when the queue is empty.
+- Download progress uses a notification channel for downloads. A foreground service of type `dataSync` runs only while a download is active, calls `startForeground()` within 10 seconds, and stops when the queue is empty. Phase 4 deviation: the `dataSync` service is not built yet. In v0.4.0 downloads run on the application coroutine scope while the app is in the foreground; the service and its progress notification arrive in Phase 7. A download started from Home therefore pauses if the system kills the app process, and resumes from its partial file on the next launch.
 - Android 15 caps `dataSync` foreground services at 6 hours per 24 hour window. Long downloads must be able to resume through the queue instead of holding a service open forever.
 - Android 15 also narrows the overlay background-start exemption: an app holding `SYSTEM_ALERT_WINDOW` may start a foreground service from the background only while it has a visible overlay window. The overlay is therefore shown before starting the service from the background, never after.
 - No foreground service runs just to keep detection alive. Detection is event driven through the notification listener.
@@ -200,11 +209,13 @@ Every dependency needs a justification. Planned, to be pinned in Phase 1:
 | --- | --- |
 | Jetpack Compose BOM, Material 3, Activity Compose, Lifecycle ViewModel Compose | UI and state. The app is Compose only. |
 | DataStore Preferences | Small settings and overlay position. No database for this. |
-| OkHttp | Custom downloads with Range resume, progress, and redirect control. |
+| DataStore Preferences (second file, JSON) | Download history, 100 records. No Room: history is one append-mostly list. |
+| OkHttp 4.12.0 | Custom downloads with Range resume, progress, and redirect control. 5.5.1 needs compileSdk 37, which Google has not published; revisit in Phase 9. |
+| MiniJson (own code, in `core/download`) | Tiny strict JSON writer/parser for the history store. No JSON library dependency. |
 | AndroidX Core KTX, Lifecycle | Standard Android plumbing. |
 | JUnit, AndroidX Test | Unit and instrumentation tests. |
 
-Not used: Retrofit, Hilt or Dagger, RxJava, Firebase, any analytics or ads SDK, any backend. Room only if Phase 4 justifies it. WorkManager only for deferrable retry work, not for active downloads.
+Not used: Retrofit, Hilt or Dagger, RxJava, Firebase, any analytics or ads SDK, any backend. Room was considered in Phase 4 and not justified: download history is one append-mostly list in a DataStore JSON file. WorkManager only for deferrable retry work, not for active downloads.
 
 ## Performance budget
 

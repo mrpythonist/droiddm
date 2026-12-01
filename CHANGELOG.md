@@ -1,5 +1,98 @@
 # Changelog
 
+## v0.4.0 — 2026-12-01 (Phase 4: Download Engine)
+
+DroidDM can download real files. The engine downloads direct HTTP and
+HTTPS resources the user supplies, with pause, resume, retry, queueing,
+progress, speed, ETA, and history. It streams to disk, never loads a
+whole file into memory, and refuses unsafe names and paths.
+
+### Added
+
+- `DownloadTask`, `DownloadState`, and `DownloadError`: the task model.
+  Errors are typed (invalid URL, HTTP error, expired, network,
+  insufficient storage, integrity mismatch, unknown) and say whether a
+  retry could help.
+- `UrlValidator`: http/https only, no credentials, no whitespace,
+  fragment stripped, scheme and host lowercased.
+- `OkHttpDownloader`: streams in 8 KiB chunks, HEAD first (content
+  length, MIME type, ETag, Accept-Ranges), Range resume with an
+  `If-Range` ETag check, SHA-256 hashed while streaming. A changed
+  ETag or a 200/416 answer restarts the file instead of corrupting it.
+- `ResumePolicy`: the Range/If-Range decision and Content-Range
+  parsing, unit-tested.
+- `RetryPolicy`: 3 attempts, exponential 1 s / 2 s / 4 s backoff, cap
+  30 s. Only network errors, 408, 429, and 5xx retry.
+- `SpeedTracker`: rolling 5-second speed window and ETA, unit-tested.
+- `FileNameResolver`: Content-Disposition (`filename*=` RFC 5987 first,
+  then `filename=`), URL last segment, `download` fallback. Names are
+  sanitised, unique on collision, and the server's Content-Type wins
+  over a disagreeing URL extension. `safeDestination` refuses any name
+  that would escape the downloads directory.
+- `MimeTypeResolver`: extension/MIME lookups for the supported formats.
+- `DownloadQueue`: 2 concurrent downloads, duplicate detection on the
+  normalised URL while a task is active.
+- `DownloadEngine`: queue, workers, HEAD-first start, free-space check
+  before writing, pause (partial file plus `.meta` sidecar kept),
+  cancel (partial deleted), retry from scratch, and recovery of
+  interrupted downloads as PAUSED on the next launch.
+- `DownloadHistoryStore`: history in a second DataStore Preferences
+  file as JSON, capped at 100 records, corrupt entries skipped. No
+  Room: history is one append-mostly list. `MiniJson` is a tiny strict
+  JSON writer/parser written for this, so no JSON library was added.
+- `SystemDownloadManager`: hand-off to the system DownloadManager for
+  plain direct downloads, with status and failure mapping.
+- `IntegrityVerifier`: SHA-256 verification and `Digest` header
+  parsing (SHA-256 only; MD5 ignored).
+- Home has a minimal download card: a URL field and live task rows
+  with progress, speed, ETA, and Pause/Resume/Cancel/Retry/Dismiss.
+  The full downloads screens arrive in Phases 5-6.
+- OkHttp 4.12.0 added as a dependency. OkHttp 5.5.1 was the pinned
+  version, but its Android artifact requires compileSdk 37, which
+  Google has not published; 4.12.0 is the last 4.x release and covers
+  everything this engine needs. See TECHNICAL_DECISIONS.md section 17.
+
+### Verified in Phase 4
+
+- `./gradlew assembleRelease testDebugUnitTest`: BUILD SUCCESSFUL in
+  13m 4s (2026-12-01).
+- 144/144 unit tests pass (77 new Phase 4 tests: UrlValidator 14,
+  FileNameResolver 15, ResumePolicy 8, RetryPolicy 3, SpeedTracker 4,
+  DownloadQueue 5, history/metadata/codec 12, IntegrityVerifier 4,
+  MiniJson 3, SystemDownloadManager 2, OkHttpDownloader 10; plus 67
+  carried over).
+- OkHttpDownloader integration tests run against a real loopback HTTP
+  server: full download with hash verification, resume from a partial
+  file, restart on a changed ETag, 410 expiry, 500 error, truncated
+  stream, and a 32 MiB streaming download hash-verified without loading
+  the file into memory.
+- Release APK: 1,726,860 bytes (1.65 MiB), versionCode 4, versionName
+  0.4.0, compileSdk/targetSdk 36, minSdk 26, debug-signed, aapt2
+  verified. R8 ran (48,020 removed entries) and resource shrinking ran.
+  Up 373,375 bytes from v0.3.0 (OkHttp, okio, and the engine); still
+  well under the 10 MB target.
+- Three real bugs found and fixed by the tests: the resume hash only
+  covered newly streamed bytes, not the bytes already on disk; the
+  server MIME type did not win over a disagreeing URL extension; and
+  the loopback test server sent no Content-Length on HEAD.
+
+### Known limitations
+
+- Downloads run on the application coroutine scope. The `dataSync`
+  foreground service and its progress notification arrive in Phase 7,
+  so a download pauses if the system kills the app process, and
+  resumes from its partial file on the next launch.
+- Files go to the app-private files directory. The public Downloads
+  folder and a user-chosen folder arrive in Phase 7 with the
+  download-location setting.
+- Large-file behaviour on a real mobile network, and the full-disk
+  refusal path, were not exercised live: no device on this VM. The
+  32 MiB loopback test proves streaming and hashing, not real-network
+  behaviour. "Test large file downloads" stays unchecked for that
+  reason.
+- The engine retry loop uses the unit-tested RetryPolicy but was not
+  exercised end to end against a flaky server through the engine.
+
 ## v0.3.0 — 2026-12-01 (Phase 3: Playback Detection Engine)
 
 DroidDM can see what is playing. Media sessions are observed through

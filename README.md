@@ -27,7 +27,7 @@ DroidDM does not record your screen, read private messages, collect browsing his
 - Android 8.0 (API 26) or later.
 - Overlay permission ("Display over other apps"), granted by you in Settings.
 - Notification access, if you want playback detection. This is how Android lets a third-party app read active media sessions. Without it, DroidDM can still download URLs you paste or share, but it cannot detect playback in other apps.
-- Storage is handled through MediaStore and the Storage Access Framework. DroidDM does not ask for broad storage access.
+- Storage: v0.4.0 saves downloads in the app-private files directory and asks for no storage permission. The public Downloads folder and a user-chosen folder arrive in Phase 7.
 
 ## Permissions, in plain language
 
@@ -59,7 +59,11 @@ Current phase work:
 - Phase 3 v0.3.0: playback detection engine. Done, except the real-device
   tests (playback detection in YouTube, Facebook, Instagram, Chrome,
   Firefox), which need a phone.
-- Phase 4 v0.4.0: download engine. Next.
+- Phase 4 v0.4.0: download engine. Done, except the real-network
+  large-file test, which needs a phone. The engine downloads real
+  direct files with pause, resume, retry, queueing, progress, speed,
+  ETA, and history; 144/144 unit tests pass, release APK 1,726,860
+  bytes (1.65 MiB). Awaiting push approval.
 
 ## Supported apps (detection)
 

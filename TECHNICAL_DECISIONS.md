@@ -341,3 +341,46 @@ something is playing" while debugging. Persisting them would create a
 playback history file the user never asked for, with no product use
 until Phase 6. If a diagnostics screen wants history later, it can
 opt in explicitly.
+
+## 17. Phase 4 download decisions (2026-12-01)
+
+### OkHttp 4.12.0, not 5.5.1
+
+OkHttp 5.5.1 was the pinned version from Phase 0, verified to exist on Maven Central on 2026-12-01. The Phase 4 build proved it unusable: its `okhttp-android` artifact requires compileSdk 37, and Google has not published platform 37 (checked again in the build failure on 2026-12-01). The fallback is therefore the version in use: **OkHttp 4.12.0**, the last 4.x release, which compiles against SDK 36 and covers everything this engine needs (Range, redirects, streaming, timeouts). The engine uses no 5.x-only API. Revisit 5.x in Phase 9, when platform 37 ships: the upgrade is a version bump, not a rewrite. The client is configured with redirects enabled only to http and https, connect/read timeouts of 30 seconds, and no retry-on-connection-failure: retries are the engine's job, with its own backoff, so a half-written stream is never silently retried by the client.
+
+### Two download paths, as section 7 planned
+
+- The custom OkHttp downloader is the default. It streams in 8 KiB chunks, reports progress, speed, and ETA, and supports Range resume with ETag validation.
+- The system `DownloadManager` is available as a hand-off for plain direct downloads (`SystemDownloadManager`): it survives process death and handles connectivity changes, but it cannot pause/resume on demand or report a live speed, so the engine does not use it for interactive downloads. Phase 5 decides when to offer the hand-off in the UI.
+
+### HEAD first, then GET
+
+Every download starts with a HEAD request. It gives the content length, MIME type, ETag, and Accept-Ranges before any byte is written, which lets the engine pick the filename, check free space, and decide whether resume is possible. A HEAD that fails does not abort the download: the GET still runs, and the engine learns the same facts from its headers. This costs one extra request per download and is worth it: a download that cannot fit is refused before it writes anything.
+
+### Resume is validated, never assumed
+
+A partial file resumes only when the server sent `Accept-Ranges: bytes`, the stored ETag still matches (`If-Range`), and the stored size is below the total. The downloader sends `Range` plus `If-Range`; a server that answers 200 instead of 206 restarts the file from zero, and a 416 restarts it too. The partial file plus a `.meta` sidecar (URL, ETag, total, bytes, filename) survive an app kill; on the next launch the engine recovers interrupted downloads as PAUSED instead of losing them. ETag is the identity check. Last-Modified was not used: it is coarser than an ETag and servers disagree about its format.
+
+### Concurrency limit 2
+
+Two simultaneous downloads. One is too slow for a download manager; more than two saturates a phone connection and the storage. The limit is a constant in `DownloadQueue`, not a setting yet; Phase 6 exposes it if users ask.
+
+### Retry: 3 attempts, exponential, only retryable failures
+
+Network errors, 408, 429, and 5xx retry up to 3 times with 1 s, 2 s, 4 s delays (cap 30 s). 4xx other than 408/429, expired links (410), and insufficient storage do not retry: retrying them can only repeat the same failure. A retry restarts from scratch, not from the partial file, so a truncated stream can never be resumed into a corrupt file.
+
+### Storage: app-private files directory in v0.4.0
+
+Section 8 planned the public Downloads collection through MediaStore. Phase 4 writes to the app-private files directory instead, and MediaStore moves to Phase 7 with the download-location setting. Reasons: the app-private directory needs no storage permission, so v0.4.0 asks the user for nothing new; completed files are still shareable from the app; and the MediaStore write path plus its permission story belongs with the settings UI that chooses the location. This is a deliberate, recorded deviation, not a shortcut left unnoticed.
+
+### History: DataStore JSON, no Room
+
+Download history is a single append-mostly list, capped at 100 records, in a second DataStore Preferences file (`droiddm_history`), written as JSON through a small strict writer/parser (`MiniJson`) written for this purpose. No JSON library and no Room were added: the history has no queries beyond "latest first", and both libraries would add size for nothing. A corrupt history file decodes to an empty list and a corrupt single record is skipped, so a bad write can never lose the whole history. Room stays unjustified; if Phase 6 wants search or filtering by status, that decision is revisited then.
+
+### No foreground service yet
+
+Section 6 planned a `dataSync` foreground service while a download is active. Phase 4 does not build it: downloads run on the application coroutine scope, and the service plus its progress notification arrive in Phase 7 with the system-integration work. Consequence, stated honestly: a download started from Home pauses if the system kills the app process, and resumes from its partial file on the next launch. This is acceptable for v0.4.0 and is not hidden.
+
+### No large-file test on the VM beyond the loopback server
+
+A 32 MiB download was streamed through the real OkHttp downloader against a loopback server and hash-verified, which proves streaming, progress, and hashing without loading the file into memory. It does not prove behaviour on a real mobile network, a throttled connection, or a phone that runs out of storage mid-download. Those stay as real-device items.
