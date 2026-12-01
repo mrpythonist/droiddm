@@ -48,14 +48,25 @@ class DetectionEngine {
     var snapshot: DetectionSnapshot = DetectionSnapshot()
         private set
 
-    /** Feeds the current session list (already filtered to live sessions). */
-    fun applySessions(infos: List<PlaybackInfo>) {
-        val active = PlaybackStateMachine.selectActive(infos)
+    /**
+     * Feeds the current session list (already filtered to live sessions).
+     * [enabledPackages] is null when every supported app is enabled;
+     * otherwise sessions from other apps are dropped before the state
+     * machine ever sees them, so a disabled app can neither show as
+     * playing nor change the snapshot.
+     */
+    fun applySessions(infos: List<PlaybackInfo>, enabledPackages: Set<String>? = null) {
+        val visible = if (enabledPackages == null) {
+            infos
+        } else {
+            infos.filter { it.packageName in enabledPackages }
+        }
+        val active = PlaybackStateMachine.selectActive(visible)
         val transitions = machine.update(active)
         val info = machine.current
         val policy = info?.let { DetectionPolicy.policyFor(it.packageName) }
         var updated = diagnostics
-        if (infos.isNotEmpty()) {
+        if (visible.isNotEmpty()) {
             updated = updated.copy(sessionsObserved = updated.sessionsObserved + 1)
         }
         if (transitions.isNotEmpty()) {
@@ -135,8 +146,21 @@ object DetectionHub {
     private val _snapshot = MutableStateFlow(engine.snapshot)
     val snapshot: StateFlow<DetectionSnapshot> = _snapshot.asStateFlow()
 
+    /**
+     * The apps detection listens to, or null when every supported app is
+     * enabled. The application sets this from the user's Settings
+     * choice; until then it is null and nothing is filtered.
+     */
+    @Volatile
+    private var enabledPackages: Set<String>? = null
+
+    /** Applies the user's per-app detection choice. */
+    fun setEnabledApps(packages: Set<String>) {
+        enabledPackages = packages
+    }
+
     fun reportSessions(infos: List<PlaybackInfo>) {
-        engine.applySessions(infos)
+        engine.applySessions(infos, enabledPackages)
         _snapshot.value = engine.snapshot
     }
 
@@ -146,6 +170,9 @@ object DetectionHub {
     }
 
     fun reportAccessibilityHint(packageName: String, eventType: Int) {
+        // A hint from an app the user disabled in Settings is dropped
+        // here, the same as its media sessions are.
+        if (enabledPackages != null && packageName !in enabledPackages!!) return
         engine.reportAccessibilityHint(packageName, eventType)
         _snapshot.value = engine.snapshot
     }

@@ -102,4 +102,94 @@
     <string name="perm_open_settings">Open Settings</string>
     <string name="perm_allow">Allow</string>
     <string name="perm_back">Back</string>
+
+    <!-- Bottom navigation (Phase 6) -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_downloads">Downloads</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Dashboard (Phase 6) -->
+    <string name="dashboard_active">Active</string>
+    <string name="dashboard_done">Done</string>
+    <string name="dashboard_failed">Failed</string>
+    <string name="dashboard_active_title">Active downloads</string>
+    <string name="dashboard_view_all">View all</string>
+    <string name="dashboard_open_settings">Settings</string>
+    <string name="home_no_downloads_title">No active downloads</string>
+    <string name="home_no_downloads_body">Paste a direct link above, or tap the floating button while media is playing, to start one.</string>
+    <string name="home_overlay_switch_description">Floating button on or off</string>
+
+    <!-- Downloads screen (Phase 6) -->
+    <string name="downloads_tab_active">Active</string>
+    <string name="downloads_tab_paused">Paused</string>
+    <string name="downloads_tab_completed">Done</string>
+    <string name="downloads_tab_failed">Failed</string>
+    <string name="downloads_empty_active_title">Nothing downloading</string>
+    <string name="downloads_empty_active_body">Active and waiting downloads appear here. Paste a direct link on the dashboard to start one.</string>
+    <string name="downloads_empty_paused_title">No paused downloads</string>
+    <string name="downloads_empty_paused_body">Downloads you pause appear here, with their partial file kept so they can resume.</string>
+    <string name="downloads_empty_completed_title">No completed downloads yet</string>
+    <string name="downloads_empty_completed_body">Finished downloads appear here. Files are stored in the app-private folder in this version.</string>
+    <string name="downloads_empty_failed_title">No failed downloads</string>
+    <string name="downloads_empty_failed_body">Downloads that fail appear here with the reason, and a retry when one makes sense.</string>
+    <string name="download_progress_description">%1$s, %2$d percent downloaded</string>
+
+    <!-- Download details (Phase 6) -->
+    <string name="details_status">Status</string>
+    <string name="details_size">Size</string>
+    <string name="details_speed">Speed</string>
+    <string name="details_time_left">Time left</string>
+    <string name="details_error">Error</string>
+    <string name="details_sha256">SHA-256</string>
+    <string name="details_finished">Finished</string>
+    <string name="details_back">Back to downloads</string>
+    <string name="details_not_found_title">Download not found</string>
+    <string name="details_not_found_body">This download is no longer in the list or in history. It may have been dismissed.</string>
+
+    <!-- Settings (Phase 6) -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_assistant_title">Floating assistant</string>
+    <string name="settings_overlay_switch">Floating button</string>
+    <string name="settings_overlay_body">Show the button over other apps. Drag it to move it, tap it to open the download panel.</string>
+    <string name="settings_reset_position">Reset button position</string>
+    <string name="settings_reset_position_body">Moves the floating button back to its default spot on the right edge, halfway down the screen.</string>
+    <string name="settings_detection_title">Playback detection</string>
+    <string name="settings_detection_on">On. DroidDM can see what is playing.</string>
+    <string name="settings_detection_off">Off. Grant notification access to detect playback.</string>
+    <string name="settings_accessibility_on">On. Hints from supported apps are recorded.</string>
+    <string name="settings_accessibility_off">Off. Optional; enable it in Settings if you want it.</string>
+    <string name="settings_apps_title">Apps to detect</string>
+    <string name="settings_app_switch_description">Detect playback in %1$s</string>
+    <string name="settings_downloads_title">Downloads</string>
+    <string name="settings_concurrent_title">Simultaneous downloads</string>
+    <string name="settings_concurrent_body">How many files download at once. Applies immediately to the queue.</string>
+    <string name="settings_concurrent_description">Download %1$d at a time</string>
+    <string name="settings_wifi_only">Wi-Fi only</string>
+    <string name="settings_wifi_only_body">Start downloads only on Wi-Fi. A download already running is not stopped; the next one waits.</string>
+    <string name="settings_wifi_only_description">Download on Wi-Fi only</string>
+    <string name="settings_location_title">Download location</string>
+    <string name="settings_location_private">Inside DroidDM (app folder)</string>
+    <string name="settings_location_private_body">Files are stored in the app-private folder. No storage permission needed.</string>
+    <string name="settings_location_public">Public Downloads folder</string>
+    <string name="settings_location_public_body">Available in Phase 7, with the download-location setting.</string>
+    <string name="settings_notifications_title">Notifications</string>
+    <string name="settings_notifications_note">Download notifications arrive with Phase 7. These choices are saved now and will apply then.</string>
+    <string name="settings_notify_complete">Download complete</string>
+    <string name="settings_notify_complete_body">Notify when a download finishes.</string>
+    <string name="settings_notify_complete_description">Notify when a download completes</string>
+    <string name="settings_notify_failed">Download failed</string>
+    <string name="settings_notify_failed_body">Notify when a download fails.</string>
+    <string name="settings_notify_failed_description">Notify when a download fails</string>
+    <string name="settings_notify_progress">Download progress</string>
+    <string name="settings_notify_progress_body">Show a notification with live progress while downloading.</string>
+    <string name="settings_notify_progress_description">Show download progress notifications</string>
+    <string name="settings_privacy_title">Privacy</string>
+    <string name="settings_privacy_body">No account, no analytics, nothing leaves this device. History lives only on this phone.</string>
+    <string name="settings_clear_history">Clear download history</string>
+    <string name="settings_clear_history_title">Clear download history?</string>
+    <string name="settings_clear_history_body">This deletes every history record and removes finished downloads from the list. Downloaded files stay on the device.</string>
+    <string name="settings_clear">Clear</string>
+    <string name="settings_cancel">Cancel</string>
+    <string name="settings_history_cleared">Download history cleared.</string>
+    <string name="settings_about_title">About</string>
 </resources>

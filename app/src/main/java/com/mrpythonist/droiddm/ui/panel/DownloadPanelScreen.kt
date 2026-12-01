@@ -2,7 +2,6 @@ package com.mrpythonist.droiddm.ui.panel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -29,31 +27,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.mrpythonist.droiddm.DroidDMApplication
 import com.mrpythonist.droiddm.R
 import com.mrpythonist.droiddm.core.detection.DetectionHub
 import com.mrpythonist.droiddm.core.download.DownloadEngine
-import com.mrpythonist.droiddm.core.download.DownloadState
-import com.mrpythonist.droiddm.core.download.DownloadTask
 import com.mrpythonist.droiddm.core.integration.DownloadCandidateValidator
 import com.mrpythonist.droiddm.core.integration.DownloadCandidateValidator.CandidateOutcome
 import com.mrpythonist.droiddm.core.integration.PanelState
 import com.mrpythonist.droiddm.core.integration.PanelStateResolver
 import com.mrpythonist.droiddm.core.integration.SupportedMedia
+import com.mrpythonist.droiddm.ui.components.DownloadRow
+import com.mrpythonist.droiddm.ui.format.formatBytes
+import com.mrpythonist.droiddm.ui.theme.DroidDMSpacing
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * The contextual download action panel (Phase 5).
+ * The contextual download action panel (Phase 5, rebuilt in Phase 6).
  *
  * One screen, three jobs: show what is playing and where it comes
  * from, check a link the user types or shares, and start a real
  * download only when the link was validated as a direct file. The
  * download button exists in exactly one state
  * ([PanelState.CandidateReady]); every other state shows the honest
- * reason instead. The full download screens arrive in Phase 6; this
- * panel is the working entry point, not a mock.
+ * reason instead. Phase 6 rebuilds the panel on the shared
+ * [DownloadRow] and the shared spacing and typography, so it looks
+ * like the rest of the app; the honest-state behaviour is unchanged.
  */
 @Composable
 fun DownloadPanelScreen(
@@ -94,23 +93,23 @@ fun DownloadPanelScreen(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+            .padding(DroidDMSpacing.screen),
+        verticalArrangement = Arrangement.spacedBy(DroidDMSpacing.section),
     ) {
         Text(
             text = stringResource(R.string.panel_title),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.headlineSmall,
         )
 
         // Now playing, with the source app named. Detection contributes
         // the context; it never contributes a download URL.
         Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(DroidDMSpacing.card)) {
                 Text(
                     text = stringResource(R.string.panel_now_playing_title),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(DroidDMSpacing.s))
                 when (val state = panelState) {
                     is PanelState.PlayingUnavailable -> {
                         Text(
@@ -121,7 +120,7 @@ fun DownloadPanelScreen(
                             },
                             style = MaterialTheme.typography.bodyLarge,
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(DroidDMSpacing.xs))
                         Text(
                             text = state.reason,
                             style = MaterialTheme.typography.bodyLarge,
@@ -183,18 +182,18 @@ fun DownloadPanelScreen(
         // only for a validated direct file; every other outcome shows
         // the reason in its place.
         Card(modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp)) {
+            Column(modifier = Modifier.padding(DroidDMSpacing.card)) {
                 Text(
                     text = stringResource(R.string.panel_manual_title),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleMedium,
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(DroidDMSpacing.xs))
                 Text(
                     text = stringResource(R.string.panel_manual_body),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(DroidDMSpacing.m))
                 OutlinedTextField(
                     value = urlText,
                     onValueChange = {
@@ -206,7 +205,7 @@ fun DownloadPanelScreen(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(DroidDMSpacing.s))
                 Button(
                     onClick = {
                         scope.launch {
@@ -226,7 +225,7 @@ fun DownloadPanelScreen(
                 }
                 when (val result = candidate) {
                     is CandidateOutcome.Ready -> {
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(DroidDMSpacing.m))
                         Text(
                             text = result.fileName,
                             style = MaterialTheme.typography.bodyLarge,
@@ -249,7 +248,7 @@ fun DownloadPanelScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(DroidDMSpacing.s))
                         Button(
                             onClick = {
                                 scope.launch {
@@ -280,7 +279,7 @@ fun DownloadPanelScreen(
                         }
                     }
                     is CandidateOutcome.NotDownloadable -> {
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(DroidDMSpacing.s))
                         Text(
                             text = result.reason,
                             style = MaterialTheme.typography.bodyLarge,
@@ -288,7 +287,7 @@ fun DownloadPanelScreen(
                         )
                     }
                     is CandidateOutcome.Error -> {
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(DroidDMSpacing.s))
                         Text(
                             text = result.reason,
                             style = MaterialTheme.typography.bodyLarge,
@@ -298,7 +297,7 @@ fun DownloadPanelScreen(
                     null -> Unit
                 }
                 if (outcomeMessage != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(DroidDMSpacing.s))
                     Text(
                         text = outcomeMessage!!,
                         style = MaterialTheme.typography.bodyLarge,
@@ -308,19 +307,19 @@ fun DownloadPanelScreen(
             }
         }
 
-        // Active downloads, live from the engine. The full download
-        // screens arrive in Phase 6; this list only proves the panel's
-        // downloads land in the same task list Home shows.
+        // Active downloads, live from the engine. Phase 6 shows them
+        // with the shared row, the same row the dashboard and the
+        // Downloads screen use, so a download started from the panel,
+        // from a share, or from Home is one download in one list.
         if (downloadTasks.isNotEmpty()) {
             Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.padding(DroidDMSpacing.card)) {
                     Text(
                         text = stringResource(R.string.panel_downloads_title),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
                     )
                     for (task in downloadTasks) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        PanelDownloadRow(task = task, engine = downloadEngine)
+                        DownloadRow(task = task, engine = downloadEngine)
                     }
                 }
             }
@@ -343,84 +342,4 @@ private fun mediaLabel(media: SupportedMedia): String = when (media) {
     SupportedMedia.APP -> "App"
     SupportedMedia.IMAGE -> "Image"
     SupportedMedia.OTHER -> "File"
-}
-
-@Composable
-private fun PanelDownloadRow(task: DownloadTask, engine: DownloadEngine) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(text = task.fileName, style = MaterialTheme.typography.bodyLarge)
-        val stateText = when (task.state) {
-            DownloadState.QUEUED -> stringResource(R.string.download_state_queued)
-            DownloadState.DOWNLOADING -> stringResource(R.string.download_state_downloading)
-            DownloadState.PAUSED -> stringResource(R.string.download_state_paused)
-            DownloadState.COMPLETED -> stringResource(R.string.download_state_completed)
-            DownloadState.FAILED -> task.error?.message
-                ?: stringResource(R.string.download_state_failed)
-            DownloadState.CANCELLED -> stringResource(R.string.download_state_cancelled)
-            DownloadState.HANDED_OFF -> stringResource(R.string.download_state_handed_off)
-        }
-        Text(
-            text = when {
-                task.state == DownloadState.DOWNLOADING && task.totalBytes != null ->
-                    "$stateText · ${task.progress?.let { (it * 100).toInt() } ?: 0}% · " +
-                        formatBytes(task.bytesDownloaded) + " of " +
-                        formatBytes(task.totalBytes)
-                task.state == DownloadState.DOWNLOADING ->
-                    "$stateText · ${formatBytes(task.bytesDownloaded)}"
-                task.state == DownloadState.COMPLETED ->
-                    "$stateText · ${formatBytes(task.bytesDownloaded)}"
-                else -> stateText
-            },
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (task.progress != null && task.state == DownloadState.DOWNLOADING) {
-            Spacer(modifier = Modifier.height(4.dp))
-            LinearProgressIndicator(
-                progress = { task.progress!! },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (task.state == DownloadState.DOWNLOADING) {
-                TextButton(onClick = { engine.pause(task.id) }) {
-                    Text(stringResource(R.string.download_pause))
-                }
-                TextButton(onClick = { engine.cancel(task.id) }) {
-                    Text(stringResource(R.string.download_cancel))
-                }
-            }
-            if (task.state == DownloadState.PAUSED) {
-                TextButton(onClick = { engine.resume(task.id) }) {
-                    Text(stringResource(R.string.download_resume))
-                }
-                TextButton(onClick = { engine.cancel(task.id) }) {
-                    Text(stringResource(R.string.download_cancel))
-                }
-            }
-            if (task.state == DownloadState.FAILED) {
-                TextButton(onClick = { engine.retry(task.id) }) {
-                    Text(stringResource(R.string.download_retry))
-                }
-                TextButton(onClick = { engine.remove(task.id) }) {
-                    Text(stringResource(R.string.download_dismiss))
-                }
-            }
-            if (task.state == DownloadState.COMPLETED || task.state == DownloadState.CANCELLED) {
-                TextButton(onClick = { engine.remove(task.id) }) {
-                    Text(stringResource(R.string.download_dismiss))
-                }
-            }
-        }
-    }
-}
-
-private fun formatBytes(bytes: Long): String = when {
-    bytes >= 1024L * 1024L * 1024L -> "%.1f GB".format(bytes / (1024.0 * 1024.0 * 1024.0))
-    bytes >= 1024L * 1024L -> "%.1f MB".format(bytes / (1024.0 * 1024.0))
-    bytes >= 1024L -> "%.1f KB".format(bytes / 1024.0)
-    else -> "$bytes B"
 }

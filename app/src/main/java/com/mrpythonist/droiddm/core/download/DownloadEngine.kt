@@ -47,6 +47,13 @@ import java.util.concurrent.atomic.AtomicReference
  * survive the app being killed by the system while backgrounded —
  * a foreground service for background completion arrives in Phase 7,
  * and the partial file + metadata make that safe to add later.
+ *
+ * Phase 6: the concurrency limit and the network gate are runtime
+ * settings, not constants. [setMaxConcurrent] applies the user's
+ * choice from Settings; [isNetworkAllowed] is supplied by the
+ * application (Wi-Fi-only + the live network) and is checked before
+ * any download starts. A closed gate leaves downloads QUEUED, and
+ * [onConnectivityChanged] re-checks them when the network changes.
  */
 class DownloadEngine(
     private val context: Context,
@@ -55,6 +62,8 @@ class DownloadEngine(
     maxConcurrent: Int = DownloadQueue.DEFAULT_MAX_CONCURRENT,
     private val retryPolicy: RetryPolicy = RetryPolicy(),
     private val clock: () -> Long = System::currentTimeMillis,
+    /** True when a download may start on the current network (Phase 6: Wi-Fi-only gate). */
+    private val isNetworkAllowed: () -> Boolean = { true },
 ) {
     private val downloader = OkHttpDownloader(okHttpClient)
     private val systemManager = SystemDownloadManager(context)
@@ -206,6 +215,31 @@ class DownloadEngine(
         publish()
     }
 
+    /** Applies the user's simultaneous-downloads choice (Phase 6). */
+    fun setMaxConcurrent(value: Int) {
+        queue.setMaxConcurrent(value)
+        pump()
+    }
+
+    /**
+     * Called when the network changes. Queued downloads that were
+     * waiting on the Wi-Fi-only gate get another chance to start.
+     */
+    fun onConnectivityChanged() {
+        pump()
+    }
+
+    /** Deletes every history record (Phase 6 privacy setting). */
+    fun clearHistory() {
+        scope.launch { historyStore.clear() }
+    }
+
+    /** Removes finished tasks from the live list (history keeps them). */
+    fun clearFinishedTasks() {
+        queue.clearFinished()
+        publish()
+    }
+
     /** Hands a download to the system DownloadManager. */
     suspend fun handOffToSystem(rawUrl: String): HandOffOutcome {
         val normalized = when (val result = UrlValidator.validate(rawUrl)) {
@@ -241,6 +275,10 @@ class DownloadEngine(
 
     private fun pump() {
         while (true) {
+            // The network gate (Phase 6): with Wi-Fi-only on and no
+            // Wi-Fi, nothing starts. Queued tasks wait; a connectivity
+            // change re-runs this through onConnectivityChanged().
+            if (!isNetworkAllowed()) return
             val next = queue.nextToStart() ?: return
             queue.update(next.copy(state = DownloadState.DOWNLOADING))
             publish()

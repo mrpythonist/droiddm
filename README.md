@@ -73,6 +73,14 @@ Current phase work:
   unit tests pass, release APK 1,734,088 bytes (1.65 MiB). The live
   on-phone run (overlay tap, real share, real-network download) is
   unverified and needs a phone.
+- Phase 6 v0.6.0: user interface. Done. The dashboard, the Downloads
+  screen (Active / Paused / Done / Failed tabs plus a details screen
+  per download), and the Settings screen (floating assistant,
+  detection per app, simultaneous downloads, Wi-Fi only, download
+  location, notifications, privacy) are built on the real engine and
+  the real detection snapshot. 210/210 unit tests pass, release APK
+  1,853,536 bytes (1.77 MiB). How it looks and feels on a phone is
+  unverified and needs a phone.
 
 ## Supported apps (detection)
 
@@ -123,10 +131,10 @@ Verified toolchain (Phase 1, completed 2026-11-30):
   compileSdk 37, which Google has not published.
 
 Baseline release APK (Gradle, R8 + resource shrinking, 2026-12-01):
-**1,734,088 bytes (1.65 MiB)**, versionCode 5, versionName 0.5.0,
-185/185 unit tests pass. Well under the 10 MB per-ABI target. (Phase 4
-baseline was 1,726,860 bytes at v0.4.0; the panel and integration code
-added 7,228 bytes.)
+**1,853,536 bytes (1.77 MiB)**, versionCode 6, versionName 0.6.0,
+210/210 unit tests pass. Well under the 10 MB per-ABI target. (Phase 5
+baseline was 1,734,088 bytes at v0.5.0; the UI screens, settings, and
+the shared download row added 119,448 bytes.)
 
 Environment note: the Gradle daemon needs loopback TCP, and the client
 resolves `localhost` to IPv6 (::1) while the daemon listens on 127.0.0.1,

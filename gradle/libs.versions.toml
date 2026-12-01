@@ -17,8 +17,9 @@ activityCompose = "1.10.1"
 navigationCompose = "2.9.4"
 datastore = "1.1.4"
 junit = "4.13.2"
-# OkHttp 5.5.1: latest stable, verified on Maven Central 2026-12-01.
-# Fallback is 4.12.0 if 5.x causes a problem (see TECHNICAL_DECISIONS).
+# OkHttp 4.12.0: 5.5.1 is unusable, its Android artifact requires
+# compileSdk 37, which Google has not published (checked 2026-12-01).
+# Revisit 5.x in Phase 9 when platform 37 ships.
 okhttp = "4.12.0"
 
 [libraries]

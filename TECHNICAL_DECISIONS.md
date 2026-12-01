@@ -410,3 +410,73 @@ HLS (`.m3u8`) and DASH (`.mpd`) links, and their MIME types, classify as `Protec
 ### The panel reuses the engine's task list
 
 The panel shows the same `DownloadEngine.tasks` flow Home shows, with the same pause/resume/cancel/retry controls, so a download started from the panel, from a share, or from Home is one download in one list. The row is duplicated in miniature for now; Phase 6 builds the real download screens and replaces both copies with one shared component.
+
+## 19. Phase 6 interface decisions (2026-12-01)
+
+### Settings that claim behaviour must change it
+
+Every setting on the Settings screen is wired to something real, and
+the two that are not yet effective say so on the screen instead of
+pretending. Simultaneous downloads (1-4) are applied to the queue
+live through `DownloadQueue.setMaxConcurrent`; Wi-Fi only is the
+engine's network gate, checked before any download starts, with a
+`NetworkCallback` re-pumping the queue when the network changes;
+per-app detection is applied to `DetectionHub`, which drops that
+app's sessions and accessibility hints; clear history deletes the
+history records and removes finished tasks from the live list. The
+exceptions: the public Downloads location is shown but disabled
+("Available in Phase 7"), and the three notification choices are
+stored now and applied when the channels arrive in Phase 7. A setting
+that did nothing would be a fake control, and this phase does not
+ship those.
+
+### Wi-Fi only gates starting, not running
+
+The gate is checked in `DownloadEngine.pump()` before a queued task
+starts. A download already running when Wi-Fi-only is turned on, or
+when Wi-Fi drops, is not stopped: stopping it mid-stream would
+discard progress for a setting the user meant as "do not start new
+downloads on mobile data". The next download waits. This is the
+documented behaviour, stated on the Settings screen.
+
+### Per-app detection is filtered in the hub, not the observer
+
+`DetectionHub` holds the enabled set and filters before the state
+machine sees a session, so a disabled app can neither show as
+playing nor change the snapshot, and its accessibility hints are
+dropped in the same place. The observer keeps reporting every live
+session; the hub decides what counts. One filter point, two sources.
+
+### Text-only bottom navigation
+
+The bottom bar is Dashboard / Downloads / Settings with text labels
+and no icons. The app has no icon set, and adding a material-icons
+dependency for three glyphs would cost APK size for nothing. The
+labels are the navigation, spoken and visible; nothing here needs a
+picture.
+
+### One shared download row
+
+Home and the panel each had a private row; both now use
+`ui/components/DownloadRow`. One row, one behaviour, one place where
+a control changes. The same row is used on the Downloads screen and
+in the details screen's history fallback. `formatBytes` and
+`formatEta` were duplicated the same way and now live once in
+`ui/format/Format`.
+
+### Recomposition: derived state and keyed lists
+
+Filtered lists and counts are `derivedStateOf` over the task list,
+so they recompute only when the list changes. `LazyColumn` items are
+keyed by task id, so a progress update for one download does not
+rebuild the others. Progress is published at most every 250 ms or
+64 KiB (Phase 4), so the list is never flooded. Two compile errors
+on the way here were real: `stringResource` inside a `.semantics {}`
+block is not a composable context, so the description string is
+computed in the composable body first.
+
+### `TabRow` is deprecated in Material 3 1.4.0
+
+The Downloads screen uses `PrimaryTabRow` instead; the old `TabRow`
+is deprecated in the BOM this project pins (2025.12.01, Material 3
+1.4.0). The swap is mechanical and the tabs are unchanged.

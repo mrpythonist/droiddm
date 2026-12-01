@@ -17,8 +17,8 @@ android {
         applicationId = "com.mrpythonist.droiddm"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -78,8 +78,8 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.foundation.pager)
-    // Phase 4: the custom downloader. OkHttp 5.5.1, verified on Maven
-    // Central 2026-12-01; fallback is 4.12.0 if 5.x causes a problem.
+    // Phase 4: the custom downloader. OkHttp 4.12.0 (5.5.1 is unusable:
+    // its Android artifact needs compileSdk 37, not yet published).
     implementation(libs.okhttp)
 
     testImplementation(libs.junit)

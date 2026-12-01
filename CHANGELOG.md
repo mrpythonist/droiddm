@@ -1,5 +1,66 @@
 # Changelog
 
+## v0.6.0 — 2026-12-01 (Phase 6: User Interface)
+
+The app now has its real screens. The dashboard shows live status, a
+summary, a new-download entry point, and the active downloads. The
+Downloads screen has Active / Paused / Done / Failed tabs and a
+details screen per download. The Settings screen edits the floating
+assistant, detection per app, simultaneous downloads, Wi-Fi only,
+download location, notifications, and privacy. Every screen reads the
+real engine and the real detection snapshot; every setting that claims
+to change behaviour does (the two honest exceptions are recorded
+below).
+
+### Added
+
+- Dashboard (`ui/home/HomeScreen`, rebuilt): live status card with the
+  now-playing line, Active / Done / Failed summary, new-download entry
+  point, active-download preview (at most three, with a link to all),
+  floating-button switch, and footer links. A `LazyColumn` with
+  derived counts.
+- Downloads screen (`ui/downloads/`): four tabs over the one live task
+  list, each with its own empty state; rows keyed by task id; tapping
+  a row opens its details screen.
+- Download details screen: file name, source link, state, size,
+  progress, speed and time left while running, failure reason, SHA-256
+  and finish time when done, and the controls that fit the state.
+  A history record shows the same fields with no controls.
+- Settings screen (`ui/settings/SettingsScreen`): floating-assistant
+  switch and button-position reset; detection status with links to the
+  system Settings pages and one toggle per supported app; simultaneous
+  downloads (1-4, applied to the queue live); Wi-Fi only (the engine
+  will not start a download off Wi-Fi while it is on); download
+  location; three notification choices; clear-history with a
+  confirmation dialog; privacy note.
+- One shared download row (`ui/components/DownloadRow`) used by the
+  dashboard, the Downloads screen, and the panel, replacing the two
+  private copies. One shared formatter (`ui/format/Format`).
+- Dark-first design tokens: spacing scale (`DroidDMSpacing`) and the
+  missing medium title and small headline styles.
+
+### Changed
+
+- Bottom navigation (Dashboard / Downloads / Settings), text-only:
+  no icon dependency was added for three glyphs.
+- Per-app detection can now be turned off in Settings; the detection
+  hub drops that app's sessions and accessibility hints.
+- The panel is rebuilt on the shared row, spacing, and typography;
+  its honest-state behaviour is unchanged.
+- `TabRow` replaced with `PrimaryTabRow` (the old API is deprecated
+  in Material 3 1.4.0); two `!!` warnings cleaned up.
+
+### Honest limits
+
+- Download location: only the app-private folder is selectable. The
+  public Downloads folder is shown as arriving in Phase 7.
+- Notification choices are stored now and applied when the channels
+  arrive in Phase 7.
+- Wi-Fi only gates starting a download; a download already running is
+  not stopped by it.
+- How the screens look and feel on a phone is unverified (no device
+  on this VM).
+
 ## v0.5.0 — 2026-12-01 (Phase 5: Media and Download Integration)
 
 Detection and downloads are connected. Tapping the floating button

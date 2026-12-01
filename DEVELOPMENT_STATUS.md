@@ -8,7 +8,7 @@ Minimum Android: Android 8.0 (API 26)
 Target APK Size: ≤ 10 MB per ABI (optimization target)
 Release Target: v1.0.0
 
-Status: Phase 5 COMPLETE 2026-12-01 (15/15 items; build-and-verify only, NOT pushed — awaiting Aqib's go-ahead). Phases 0-4 pushed (head 35c5cdc0). Gradle release build WORKS. Release APK 1,734,088 bytes (1.65 MiB), 185/185 unit tests pass via Gradle. Phases 6-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
+Status: Phase 6 COMPLETE 2026-12-01 (23/23 items; build-and-verify only, NOT pushed — awaiting Aqib's go-ahead). Phases 0-5 pushed (head b025af74). Gradle release build WORKS. Release APK 1,853,536 bytes (1.77 MiB), 210/210 unit tests pass via Gradle. Live on-phone run still unverified (Aqib-only). Phases 7-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
 Repo: mrpythonist/droiddm (empty at start).
 
 ---
@@ -341,29 +341,29 @@ after v0.5.0 is pushed.
 
 ## Phase 6 – User Interface (v0.6.0)
 
-- [ ] Design premium dark-first UI
-- [ ] Implement dashboard
-- [ ] Implement active downloads screen
-- [ ] Implement paused downloads screen
-- [ ] Implement completed downloads screen
-- [ ] Implement failed downloads screen
-- [ ] Implement download details screen
-- [ ] Implement download controls
-- [ ] Implement floating assistant settings
-- [ ] Implement detection settings
-- [ ] Implement supported application preferences
-- [ ] Implement download location settings
-- [ ] Implement simultaneous download limits
-- [ ] Implement network preferences
-- [ ] Implement notification settings
-- [ ] Implement privacy settings
-- [ ] Implement clear history functionality
-- [ ] Implement empty states
-- [ ] Implement error states
-- [ ] Implement loading states
-- [ ] Add accessibility labels
-- [ ] Optimize Compose recomposition
-- [ ] Optimize UI responsiveness
+- [x] Design premium dark-first UI
+- [x] Implement dashboard
+- [x] Implement active downloads screen
+- [x] Implement paused downloads screen
+- [x] Implement completed downloads screen
+- [x] Implement failed downloads screen
+- [x] Implement download details screen
+- [x] Implement download controls
+- [x] Implement floating assistant settings
+- [x] Implement detection settings
+- [x] Implement supported application preferences
+- [x] Implement download location settings
+- [x] Implement simultaneous download limits
+- [x] Implement network preferences
+- [x] Implement notification settings
+- [x] Implement privacy settings
+- [x] Implement clear history functionality
+- [x] Implement empty states
+- [x] Implement error states
+- [x] Implement loading states
+- [x] Add accessibility labels
+- [x] Optimize Compose recomposition
+- [x] Optimize UI responsiveness
 
 ## Phase 7 – Android System Integration (v0.7.0)
 
@@ -573,3 +573,12 @@ After each phase, report:
 - Performance measurements.
 - Remaining tasks.
 - Next phase.
+
+### 2026-12-01 — Phase 6 v0.6.0 COMPLETE (23/23; visual/UX on a phone unverified, Aqib-only)
+
+- Implemented (started early at Aqib's request, same push-gated rules as the daily run): dashboard rebuild (HomeScreen: live status card with now-playing line, Active/Done/Failed summary via derivedStateOf, new-download entry point, active preview capped at 3, overlay switch with a loading state until DataStore answers, footer links), Downloads screen (Active/Paused/Done/Failed tabs over the one live task list, keyed LazyColumn rows, per-tab empty states, tap to details), download details screen (live task or history record: state, size, progress, speed, ETA, error, SHA-256, finish time, state-matched controls; unknown id shows a not-found state), Settings screen (floating-assistant switch + position reset; detection status with system-Settings links + one toggle per supported app; simultaneous downloads 1-4 applied to the queue live; Wi-Fi only gate; download location; three notification choices; clear history with confirmation dialog; privacy note), one shared DownloadRow (dashboard, Downloads, panel) and one shared formatter (ui/format/Format), dark-first tokens (DroidDMSpacing, titleMedium/headlineSmall), text-only bottom navigation (Dashboard/Downloads/Settings, no icon dependency).
+- Settings that change behaviour, verified in code and tests: max concurrent (queue.setMaxConcurrent), Wi-Fi only (engine pump gate + NetworkCallback re-pump on connectivity change), per-app detection (hub filters sessions and accessibility hints), clear history (historyStore.clear + clearFinishedTasks). Honest exceptions, stated on the screens: only the app-private folder is selectable (public Downloads is Phase 7), notification choices are stored and applied when the channels arrive in Phase 7, Wi-Fi only gates starting a download, not one already running.
+- Build: `./gradlew assembleRelease testDebugUnitTest` — BUILD SUCCESSFUL in 11m 34s (first run; a second run after two warning fixes also passed in 3m 55s). **210/210 unit tests pass** (25 new Phase 6: FormatTest 5, DownloadListFilterTest 6, SettingsValidationTest 7, NetworkGateTest 3, DetectionEnabledAppsTest 4; 185 carried over, 0 failures). Release APK **1,853,536 bytes (1.77 MiB)**, versionCode 6, versionName 0.6.0, compileSdk/targetSdk 36, minSdk 26, debug-signed, aapt2-verified. R8 ran (50,188 removed entries), resource shrinking ran. APK up 119,448 bytes from v0.5.0; still well under the 10 MB target.
+- Two compile errors on the way, both real: `stringResource` inside a `.semantics {}` block is not a composable context (DownloadRow, DownloadDetailsScreen); the description string is now computed in the composable body first. Two warnings cleaned up: unnecessary `!!` in the shared row, deprecated `TabRow` replaced with `PrimaryTabRow`.
+- Also fixed: stale OkHttp 5.5.1 comments in gradle/libs.versions.toml and app/build.gradle.kts (the build uses 4.12.0); the pre-existing `!!` warning in HomeScreen is gone with the rewrite.
+- Unverified live (no device on this VM): how the screens look and feel on a phone — layout, touch targets, bottom navigation, tab switching, settings toggles, and the rebuilt panel. The Phase 5 on-phone test sheet now tests screens that changed here; a fresh sheet is needed for v0.6.0. Next: Phase 7 v0.7.0, after v0.6.0 is pushed.

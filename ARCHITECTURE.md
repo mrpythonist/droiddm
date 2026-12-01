@@ -1,9 +1,9 @@
 # DroidDM Architecture
 
-Version: Phase 5, v0.5.0, 2026-12-01
-Status: Phases 0-5 implemented. The overlay engine follows this contract;
+Version: Phase 6, v0.6.0, 2026-12-01
+Status: Phases 0-6 implemented. The overlay engine follows this contract;
 deviations found during implementation are recorded inline below and in
-TECHNICAL_DECISIONS.md sections 15, 16, and 17. If a later phase finds a reason to
+TECHNICAL_DECISIONS.md sections 15, 16, 17, and 19. If a later phase finds a reason to
 change it, update this file in the same phase.
 
 ## Goals
@@ -67,13 +67,22 @@ app/
   ui/
     onboarding/
     dashboard/
-    downloads/
-    settings/
-    panel/         (Phase 5: contextual download action panel)
+    downloads/     (Phase 6: Downloads screen + details + list filter)
+      DownloadsScreen.kt        Active / Paused / Done / Failed tabs
+      DownloadDetailsScreen.kt  one download: state, progress, SHA-256
+      DownloadListFilter.kt     pure tab filtering + details lookup
+    settings/      (Phase 6: Settings screen)
+      SettingsScreen.kt         assistant, detection, downloads, notifications, privacy
+    panel/         (Phase 5: contextual download action panel, rebuilt Phase 6)
       DownloadPanelActivity.kt  single-top panel entry (overlay tap, share)
       DownloadPanelScreen.kt    now playing + link check + live tasks
-    components/
+    components/    (Phase 6: shared UI)
+      DownloadRow.kt            the one download row, used everywhere
+      EmptyState.kt             the one empty state
+    format/        (Phase 6: shared formatters)
+      Format.kt                 formatBytes, formatEta, finished times
     theme/
+      Spacing.kt                (Phase 6: spacing tokens)
 ```
 
 Do not create empty packages, unused interfaces, or abstraction layers with no second use. Add a file only when a phase needs it.
@@ -119,6 +128,22 @@ Phase 5 implementation notes (see TECHNICAL_DECISIONS.md section 18):
   link in shared text to the panel.
 - The panel shows the same `DownloadEngine.tasks` list Home shows, so
   a download started anywhere is one download in one list.
+
+Phase 6 implementation notes (see TECHNICAL_DECISIONS.md section 19):
+
+- Home is a dashboard: live status, Active / Done / Failed summary,
+  new-download entry point, active-download preview, overlay switch.
+- The Downloads screen is four tabs over the one live task list, with
+  a details screen per download (live task, or history record when the
+  task left the list). One shared download row serves the dashboard,
+  the Downloads screen, and the panel.
+- Settings are real: simultaneous downloads apply to the queue live,
+  Wi-Fi only gates the engine before a download starts, per-app
+  detection is filtered in the hub, clear history deletes history
+  records. The public Downloads location and the notification choices
+  are stored but not yet effective; both screens say so.
+- Bottom navigation is Dashboard / Downloads / Settings, text-only
+  (no icon dependency).
 
 Rules:
 

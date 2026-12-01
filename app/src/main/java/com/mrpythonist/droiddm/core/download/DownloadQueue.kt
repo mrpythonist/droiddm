@@ -18,7 +18,17 @@ package com.mrpythonist.droiddm.core.download
  * engine re-queues them as PAUSED), and history lives separately in
  * DataStore.
  */
-class DownloadQueue(private val maxConcurrent: Int = DEFAULT_MAX_CONCURRENT) {
+class DownloadQueue(maxConcurrent: Int = DEFAULT_MAX_CONCURRENT) {
+
+    /** The current limit, clamped to 1..4. The Settings screen changes it. */
+    @Volatile
+    private var maxConcurrent: Int = maxConcurrent.coerceIn(1, MAX_LIMIT)
+
+    /** Changes the concurrency limit at runtime; queued tasks start on the next pump. */
+    @Synchronized
+    fun setMaxConcurrent(value: Int) {
+        maxConcurrent = value.coerceIn(1, MAX_LIMIT)
+    }
 
     sealed interface EnqueueResult {
         /** The task was accepted into the queue. */
@@ -85,5 +95,8 @@ class DownloadQueue(private val maxConcurrent: Int = DEFAULT_MAX_CONCURRENT) {
          * second file while the first streams, small enough to keep
          * battery, data, and memory use honest on a phone. */
         const val DEFAULT_MAX_CONCURRENT = 2
+
+        /** The most the queue allows; the Settings screen offers 1..4. */
+        const val MAX_LIMIT = 4
     }
 }
