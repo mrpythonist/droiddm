@@ -1,5 +1,44 @@
 # Changelog
 
+## v0.8.0 — 2026-12-01 (Phase 8: Security & Privacy)
+
+A hardening phase: no new download features, but the download path
+is safer and the app says plainly what it does with your data.
+
+### Added
+
+- Manual redirect handling (`core/security/RedirectPolicy`): the
+  engine no longer lets OkHttp follow redirects on its own. At most
+  five hops, no HTTPS-to-HTTP downgrade, each target re-validated
+  as a downloadable link. A refused redirect fails with a readable
+  reason instead of silently following somewhere unsafe.
+- URL redaction (`core/security/UrlRedactor`): exception messages
+  have their links stripped to scheme, host, and path before they
+  are shown or stored, so signed tokens in a query string never
+  leak into an error message.
+- Permission audit (`core/security/PermissionAudit`): every declared
+  permission with its grant, what uses it, and why. The Permissions
+  screen lists the install-time permissions under "Other
+  permissions". The audit found nothing unnecessary, so nothing was
+  removed.
+- "Delete all my data" (Settings, Privacy): cancels running
+  downloads, deletes every task, partial file, history record, and
+  setting. Files already saved to Downloads or a picked folder are
+  yours and stay. App backup is off (`allowBackup=false`), so local
+  data is never copied to a cloud backup.
+- Privacy policy (`PRIVACY.md`) and an in-app privacy screen
+  (Settings, Privacy), in the same words: local-only data, network
+  only to links you supply, no analytics or ads, and your
+  responsibility for what you download. It states plainly that
+  Phase 8 was a code self-audit, not a penetration test and not
+  legal advice.
+- Accessibility-service, copyright, and platform-terms reviews,
+  recorded in TECHNICAL_DECISIONS.md section 21. The service was
+  re-verified hints-only (no content retrieval, no gestures, no
+  taps); the app does no screen recording and collects no screen
+  content beyond the two documented detection cases.
+
+
 ## v0.7.0 — 2026-12-01 (Phase 7: Android System Integration)
 
 Downloads now survive the background. A dataSync foreground service

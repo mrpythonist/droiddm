@@ -1,7 +1,7 @@
 # DroidDM Architecture
 
-Version: Phase 7, v0.7.0, 2026-12-01
-Status: Phases 0-7 implemented. The overlay engine follows this contract;
+Version: Phase 8, v0.8.0, 2026-12-01
+Status: Phases 0-8 implemented. The overlay engine follows this contract;
 deviations found during implementation are recorded inline below and in
 TECHNICAL_DECISIONS.md sections 15, 16, 17, 19, and 20. If a later phase finds a reason to
 change it, update this file in the same phase.
@@ -24,6 +24,11 @@ app/
   core/
     permissions/   permission checks and Settings intents
     settings/      DataStore preferences
+    security/      (Phase 8: redirect policy, URL redaction, permission audit, data wipe)
+      RedirectPolicy.kt    pure redirect decisions: max 5 hops, no https downgrade
+      UrlRedactor.kt       pure: strips query/fragment, scrubs URLs from text
+      PermissionAudit.kt   every declared permission with grant, user, justification
+      LocalDataWiper.kt    delete-all: engine wipe + preferences clear
     system/        (Phase 7: notifications, foreground service, storage, battery, boot)
       PlatformCapabilities.kt  pure API-level gates, unit-tested
       NotificationChannels.kt  the two download channels
@@ -331,10 +336,10 @@ Not used: Retrofit, Hilt or Dagger, RxJava, Firebase, any analytics or ads SDK, 
 ## Security and privacy
 
 - No data leaves the device except the download request itself, to the URL the user supplied.
-- URLs are validated before use. Redirects to non-http(s) schemes are rejected. Filenames are sanitized. Partial files are kept separate from completed files.
-- No logging of full URLs, tokens, or file contents. Logs, if any, record package names and status codes only.
-- No screen recording, no keystroke or password capture, no message reading, no unrelated screen content collection.
-- Download history is local and clearable from Settings.
+- URLs are validated before use. Redirects are followed by hand under a pure policy (at most five hops, no HTTPS-to-HTTP downgrade, each target re-validated); OkHttp's automatic redirects are disabled. Filenames are sanitized. Partial files are kept separate from completed files, in the app-private folder, and deleted on cancel.
+- No logging of full URLs, tokens, or file contents: the app writes no logs at all, and exception messages are scrubbed of URLs before they are shown or stored.
+- No screen recording, no keystroke or password capture, no message reading, no unrelated screen content collection. The accessibility service is hints-only with no content retrieval.
+- Download history is local and clearable from Settings; "Delete all my data" wipes tasks, partials, history, and all settings. App backup is off, so local data is never copied to a cloud backup.
 
 ## Testing
 

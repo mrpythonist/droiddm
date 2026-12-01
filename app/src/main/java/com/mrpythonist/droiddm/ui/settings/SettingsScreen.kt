@@ -53,6 +53,7 @@ import com.mrpythonist.droiddm.core.detection.MediaAvailability
 import com.mrpythonist.droiddm.core.overlay.OverlayController
 import com.mrpythonist.droiddm.core.overlay.OverlayPositioner
 import com.mrpythonist.droiddm.core.permissions.PermissionManager
+import com.mrpythonist.droiddm.core.security.LocalDataWiper
 import com.mrpythonist.droiddm.core.settings.DownloadLocation
 import com.mrpythonist.droiddm.core.settings.SettingsValidation
 import com.mrpythonist.droiddm.core.system.BatteryOptimization
@@ -97,6 +98,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun SettingsScreen(
     onOpenPermissions: () -> Unit,
+    onOpenPrivacy: () -> Unit,
     onReplayOnboarding: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -122,6 +124,7 @@ fun SettingsScreen(
     }
     val scope = rememberCoroutineScope()
     var showClearHistory by remember { mutableStateOf(false) }
+    var showDeleteAll by remember { mutableStateOf(false) }
     var clearMessage by remember { mutableStateOf<String?>(null) }
 
     val overlayEnabled by appPreferences.overlayEnabled.collectAsState(initial = null)
@@ -164,6 +167,30 @@ fun SettingsScreen(
     val notifyComplete by appPreferences.notifyDownloadComplete.collectAsState(initial = null)
     val notifyFailed by appPreferences.notifyDownloadFailed.collectAsState(initial = null)
     val notifyProgress by appPreferences.notifyDownloadProgress.collectAsState(initial = null)
+
+    if (showDeleteAll) {
+        AlertDialog(
+            onDismissRequest = { showDeleteAll = false },
+            title = { Text(stringResource(R.string.settings_delete_all_title)) },
+            text = { Text(stringResource(R.string.settings_delete_all_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteAll = false
+                        scope.launch {
+                            LocalDataWiper(downloadEngine, appPreferences).wipeAll()
+                            clearMessage = context.getString(R.string.settings_delete_all_done)
+                        }
+                    },
+                ) { Text(stringResource(R.string.settings_delete_all_data)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteAll = false }) {
+                    Text(stringResource(R.string.settings_cancel))
+                }
+            },
+        )
+    }
 
     if (showClearHistory) {
         AlertDialog(
@@ -543,11 +570,25 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(modifier = Modifier.height(DroidDMSpacing.s))
+            OutlinedButton(
+                onClick = onOpenPrivacy,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.settings_privacy_policy))
+            }
+            Spacer(modifier = Modifier.height(DroidDMSpacing.s))
             Button(
                 onClick = { showClearHistory = true },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(stringResource(R.string.settings_clear_history))
+            }
+            Spacer(modifier = Modifier.height(DroidDMSpacing.s))
+            OutlinedButton(
+                onClick = { showDeleteAll = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.settings_delete_all_data))
             }
             if (clearMessage != null) {
                 Spacer(modifier = Modifier.height(DroidDMSpacing.s))

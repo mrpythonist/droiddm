@@ -113,6 +113,21 @@
     <string name="perm_notifications_body">Shows download progress and completion. On Android 13 and later this is a runtime permission.</string>
     <string name="perm_storage_title">Storage (Android 8–9 only)</string>
     <string name="perm_storage_body">Lets finished files go to the public Downloads folder on Android 8 and 9. Android 10 and later use MediaStore and do not need it.</string>
+    <string name="perm_other_title">Other permissions</string>
+    <string name="perm_other_body">These are granted at install and need no action from you. Each one is used by exactly one part of the app:</string>
+
+    <string name="privacy_title">Privacy policy</string>
+    <string name="privacy_intro">DroidDM is a download assistant that runs entirely on your phone. There is no account, no backend server, no analytics, and no advertising. This page is the short version; the full policy is PRIVACY.md in the app repository.</string>
+    <string name="privacy_data_title">What stays on this phone</string>
+    <string name="privacy_data_body">Your download history, the links you download, partial files, and your settings. All of it lives in the app\'s private storage and is never uploaded, shared, or sold. App backup is off, so it is never copied to a cloud backup either.</string>
+    <string name="privacy_network_title">What leaves this phone</string>
+    <string name="privacy_network_body">Only the downloads you ask for: the app contacts the server at the link you typed, pasted, or shared, and nothing else. It makes no update checks, no telemetry calls, and no requests to any other service.</string>
+    <string name="privacy_detection_title">What DroidDM watches</string>
+    <string name="privacy_detection_body">With notification access, it reads which app is playing and the title when that app publishes it, so the floating button can offer a download. It never reads message content. The optional accessibility service, off by default, notices window changes in five apps only and records at most a hint; it never reads screen content, messages, or passwords, and performs no taps or gestures.</string>
+    <string name="privacy_rights_title">Your downloads are your responsibility</string>
+    <string name="privacy_rights_body">DroidDM downloads only direct links you supply. It cannot download from YouTube, Facebook, or Instagram watch pages, and it never bypasses DRM, logins, or paywalls. Only download files you have the right to download.</string>
+    <string name="privacy_delete_title">Deleting your data</string>
+    <string name="privacy_delete_body">Settings has “Delete all my data”: it removes every task, partial file, history record, and setting. Files already saved to your Downloads folder or a folder you picked are yours and stay.</string>
     <string name="perm_granted">Granted</string>
     <string name="perm_not_granted">Not granted</string>
     <string name="perm_open_settings">Open Settings</string>
@@ -218,6 +233,11 @@
 
     <string name="settings_privacy_title">Privacy</string>
     <string name="settings_privacy_body">No account, no analytics, nothing leaves this device. History lives only on this phone.</string>
+    <string name="settings_privacy_policy">View privacy policy</string>
+    <string name="settings_delete_all_data">Delete all my data</string>
+    <string name="settings_delete_all_title">Delete all my data?</string>
+    <string name="settings_delete_all_body">This deletes every download task and partial file, the whole download history, and all settings, including onboarding. Files already saved to the Downloads folder or a folder you picked are yours and stay. The app will show onboarding again next time it opens.</string>
+    <string name="settings_delete_all_done">All local data deleted.</string>
     <string name="settings_clear_history">Clear download history</string>
     <string name="settings_clear_history_title">Clear download history?</string>
     <string name="settings_clear_history_body">This deletes every history record and removes finished downloads from the list. Downloaded files stay on the device.</string>

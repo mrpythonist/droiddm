@@ -8,7 +8,7 @@ Minimum Android: Android 8.0 (API 26)
 Target APK Size: ≤ 10 MB per ABI (optimization target)
 Release Target: v1.0.0
 
-Status: Phase 7 COMPLETE 2026-12-01 (12/20 items; 8 device-only items unchecked; build-and-verify only, NOT pushed — awaiting Aqib's go-ahead). Phases 0-6 pushed (head e6339d14). Gradle release build WORKS. Release APK 1,883,192 bytes (1.80 MiB), 250/250 unit tests pass via Gradle. Live on-phone run still unverified (Aqib-only). Phases 8-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
+Status: Phase 8 COMPLETE 2026-12-01 (17/17 items; build-and-verify only, NOT pushed — awaiting Aqib's go-ahead). Phases 0-7 pushed (head 1825c6eb). Gradle release build WORKS. Release APK 1,892,812 bytes (1.80 MiB), 274/274 unit tests pass via Gradle. Live on-phone run still unverified (Aqib-only). Phases 9-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
 Repo: mrpythonist/droiddm (empty at start).
 
 ---
@@ -390,23 +390,23 @@ after v0.5.0 is pushed.
 
 ## Phase 8 – Security & Privacy (v0.8.0)
 
-- [ ] Audit requested permissions
-- [ ] Remove unnecessary permissions
-- [ ] Validate external URLs
-- [ ] Handle unsafe redirects
-- [ ] Prevent path traversal
-- [ ] Secure temporary download files
-- [ ] Avoid logging sensitive URLs
-- [ ] Keep browsing and download data local
-- [ ] Verify no unnecessary external network requests
-- [ ] Ensure no hidden screen recording
-- [ ] Ensure no unrelated screen-content collection
-- [ ] Implement transparent permission disclosures
-- [ ] Implement local data deletion
-- [ ] Review AccessibilityService compliance
-- [ ] Review copyright restrictions
-- [ ] Review platform terms and policies
-- [ ] Create privacy policy
+- [x] Audit requested permissions
+- [x] Remove unnecessary permissions
+- [x] Validate external URLs
+- [x] Handle unsafe redirects
+- [x] Prevent path traversal
+- [x] Secure temporary download files
+- [x] Avoid logging sensitive URLs
+- [x] Keep browsing and download data local
+- [x] Verify no unnecessary external network requests
+- [x] Ensure no hidden screen recording
+- [x] Ensure no unrelated screen-content collection
+- [x] Implement transparent permission disclosures
+- [x] Implement local data deletion
+- [x] Review AccessibilityService compliance
+- [x] Review copyright restrictions
+- [x] Review platform terms and policies
+- [x] Create privacy policy
 
 ## Phase 9 – Performance & APK Optimization (v0.9.0)
 
@@ -592,3 +592,17 @@ After each phase, report:
 - Verified statically: merged manifest shows DownloadForegroundService (dataSync, exported=false), DownloadActionReceiver (exported=false), BootReceiver (exported=true, BOOT_COMPLETED), FOREGROUND_SERVICE_DATA_SYNC, RECEIVE_BOOT_COMPLETED, WRITE_EXTERNAL_STORAGE maxSdkVersion 28; R8 mapping confirms all 14 system classes survived; resources.txt confirms the new notification/location/battery strings kept. Final compile is warning-free.
 - The build waited twice on loopback permission approvals (Gradle daemon, then the test worker); both were approved and the build ran through. kotlinc printed "Failed connecting to the daemon in 4 retries" during compiles; the build fell back and succeeded (same as Phases 1-6).
 - UNCHECKED (8, all need a real device or emulator — no device/emulator on this VM): manufacturer-specific battery restrictions; Android 8, 10, 12, 13, 14, 15, and 16 compatibility. Aqib-only. The version gates are unit-tested and the merged manifest is verified, but live behaviour on those versions is not. Also unverified live: background download survival, notifications appearing, pause/cancel from a notification, the post-restart notification, files in the public Downloads folder or a picked folder, and the storage-permission flow on Android 8-9. Next: Phase 8 v0.8.0, after v0.7.0 is pushed.
+
+### 2026-12-01 — Phase 8 v0.8.0 COMPLETE (17/17; self-audit, not a pen test)
+
+- Implemented (started early at Aqib's request, same push-gated rules as the daily run): `core/security/` — RedirectPolicy (pure: max 5 hops, no HTTPS-to-HTTP downgrade, each target re-validated through UrlValidator, relative Location resolved; used by the downloader for HEAD and GET alike), UrlRedactor (pure: query/fragment dropped, scrubText for exception messages), PermissionAudit (every declared permission with grant, user, and justification; the Permissions screen renders the install-time ones under "Other permissions"), LocalDataWiper (engine.deleteAllLocalData + preferences.clearAll).
+- Engine: `OkHttpDownloader` no longer uses OkHttp's automatic redirects (`defaultClient` now `followRedirects(false)`, `followSslRedirects(false)`); redirects are followed one hop at a time inside the same cancellable continuation as the body stream, so pause/cancel still abort a mid-stream download (the first Phase 8 build broke the cancel test by splitting headers from body into two suspensions — fixed by restoring the single-continuation structure with redirect results). `mapIoError` scrubs exception messages through UrlRedactor. `DownloadEngine.deleteAllLocalData()` cancels running jobs, joins them, empties the queue, deletes every file in the app-private downloads directory, and clears history; a `wiping` flag stops cancelled jobs writing history records back. `DownloadQueue.clearAll()` and `AppPreferences.clearAll()` support it.
+- Manifest: `android:allowBackup` is now `false` (was `true`): download history, links, and settings are never copied to a cloud backup. Merged manifest verified: allowBackup="false", nine uses-permission entries, matching the audit (a tenth entry, `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, is an AGP-generated marker, not a requested permission).
+- UI: Settings Privacy section gains "View privacy policy" (new PrivacyScreen, the short version of PRIVACY.md) and "Delete all my data" (confirmation dialog; published files in Downloads or a picked folder are explicitly not deleted; onboarding shows again afterwards). Permissions screen gains the "Other permissions" card. The per-row permission disclosures from Phase 1 were verified against the audit and already said why each permission is needed.
+- Audit findings (all verified in code, not claimed): no `Log`/Timber/`System.out` call anywhere; no analytics or advertising SDK in the dependency list; the only network call sites are the OkHttp downloader and the system DownloadManager hand-off (which no UI path invokes, and whose redirects the OS controls); no MediaProjection, screen-capture, or window-content-retrieval API anywhere (the only match is a comment saying the accessibility service never calls them); the accessibility service re-verified hints-only (`canRetrieveWindowContent=false`, `canPerformGestures=false`, five packages, no `getRootInActiveWindow()`); partial files live in the app-private folder and are deleted on cancel; path traversal already covered by FileNameResolver tests (separators, leading dots, `..`, safeDestination escape).
+- Permission audit outcome: nothing removed — all nine uses-permission entries and both system-bound services are used by a real code path. Recorded as verified-with-no-removal, not as a removal.
+- PRIVACY.md created (repo root): local-only data, network only to user-supplied links, the permission table, detection limits, user responsibility for what they download, deletion. It states plainly that Phase 8 was a code self-audit, not legal advice and not a penetration test.
+- Build: `./gradlew assembleRelease testDebugUnitTest` — BUILD SUCCESSFUL in 3m 29s (final run; two earlier runs failed and were fixed with real changes, see below). **274/274 unit tests pass** (24 new Phase 8: RedirectPolicyTest 12, UrlRedactorTest 7, PermissionAuditTest 5; 250 carried over, 0 failures). Release APK **1,892,812 bytes (1.80 MiB)**, versionCode 8, versionName 0.8.0, compileSdk/targetSdk 36, minSdk 26, debug-signed, aapt2-verified. R8 ran (usage.txt 50,513 entries), resource shrinking ran; mapping confirms the security classes survived; resources.txt confirms the privacy/delete-all strings were kept; merged manifest confirms allowBackup=false.
+- Three real bugs found and fixed by the build/tests: (1) `head()` restructured as a `while(true)` loop inside a `withContext` expression body would not compile (the compiler would not prove the loop never completes) — rewritten as a bounded `for` loop with a trailing null. (2) `UrlRedactor` regex was case-sensitive, so `HTTPS://` URLs were not redacted — both patterns now ignore case. (3) The first redirect implementation split headers from body into two suspensions, detaching job cancellation from the OkHttp call mid-stream, so the cancel test failed (job completed normally instead of cancelled) — restored the single-continuation structure, with redirects returned as results for `download()` to follow.
+- One interrupted build (runtime restart during the second run) left no usable artifacts; the run was re-executed from scratch and the result above is from the completed re-run.
+- Unchecked: nothing on the checklist. Unverified live (no device on this VM): the delete-all flow and privacy screen on a phone, the redirect policy against a real redirecting server, and the merged-manifest permission list on a real device. Next: Phase 9 v0.9.0, after v0.8.0 is pushed.

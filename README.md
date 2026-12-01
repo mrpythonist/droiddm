@@ -43,7 +43,7 @@ DroidDM does not record your screen, read private messages, collect browsing his
 
 ## Status
 
-Phase 7, Android System Integration (v0.7.0), is implemented and built (not yet pushed). DroidDM detects what is playing through media sessions, shows it live on Home, turns the floating button's icon green while playback is detected, downloads direct files, and now keeps a download running in the background with a dataSync foreground service and progress notifications. Completed files go to the location you choose in Settings. See DEVELOPMENT_STATUS.md for the full checklist, and DEVELOPMENT_ROADMAP.md for the phase plan.
+Phase 8, Security & Privacy (v0.8.0), is implemented and built (not yet pushed). DroidDM detects what is playing through media sessions, shows it live on Home, turns the floating button's icon green while playback is detected, downloads direct files, and keeps a download running in the background with a dataSync foreground service and progress notifications. Completed files go to the location you choose in Settings. Phase 8 hardened the download path: redirects are followed by hand under a strict policy, error messages are scrubbed of links, every permission is audited with its justification, app backup is off, and Settings has "Delete all my data" plus a privacy policy. See DEVELOPMENT_STATUS.md for the full checklist, and DEVELOPMENT_ROADMAP.md for the phase plan.
 
 Current phase work:
 
@@ -76,7 +76,7 @@ Current phase work:
   the real detection snapshot. 210/210 unit tests pass, release APK
   1,853,536 bytes (1.77 MiB). How it looks and feels on a phone is
   unverified and needs a phone.
-- Phase 7 v0.7.0: Android system integration. Built, not yet pushed.
+- Phase 7 v0.7.0: Android system integration. Pushed (head 1825c6eb).
   A dataSync foreground service keeps downloads running in the
   background, with progress, completion, and failure notifications
   (and Pause/Cancel actions) on two new channels; completed files go
@@ -85,6 +85,14 @@ Current phase work:
   battery-optimization state and guidance. 250/250 unit tests pass,
   release APK 1,883,192 bytes (1.80 MiB). The per-version and
   per-manufacturer tests need real devices and stay unchecked.
+- Phase 8 v0.8.0: security and privacy. Built, not yet pushed.
+  Redirects are followed by hand (at most five hops, no HTTPS to
+  HTTP downgrade, each target re-validated); error messages are
+  scrubbed of links; every permission is audited and disclosed;
+  app backup is off; Settings has "Delete all my data" and a
+  privacy policy (PRIVACY.md). 274/274 unit tests pass, release APK
+  1,892,812 bytes (1.80 MiB). This was a code self-audit, not a
+  penetration test.
 
 ## Supported apps (detection)
 

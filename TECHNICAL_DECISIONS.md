@@ -579,3 +579,87 @@ matrix is unit-tested. The app passes the real SDK level at the one
 call site. The per-version and per-manufacturer *tests* stay
 unchecked: they need real devices or an emulator, which this VM
 does not have.
+
+## 21. Phase 8 security and privacy decisions (2026-12-01)
+
+### Redirects are followed by hand, under a pure policy
+
+OkHttp's automatic redirects follow up to 20 hops and allow an
+HTTPS URL to drop to plain HTTP (`followSslRedirects` defaults to
+true). The engine now builds its client with both flags off and
+follows redirects itself in `OkHttpDownloader` (HEAD and GET alike),
+one hop at a time under `RedirectPolicy`: at most five hops, each
+target re-validated through `UrlValidator`, no HTTPS-to-HTTP
+downgrade, no non-HTTP(S) scheme, relative `Location` resolved
+against the URL that produced it. A refused redirect fails the
+download with a user-readable reason, never silently. The system
+DownloadManager hand-off is the one exception: the OS controls its
+redirects, and no UI path invokes the hand-off today — recorded
+here rather than pretended otherwise.
+
+### Error messages are scrubbed, not just unlogged
+
+The app writes no logs at all (verified: no `android.util.Log`,
+Timber, or `System.out` call anywhere). That alone does not make
+error text safe: OkHttp exception messages can carry the URL that
+failed, signed token included. `UrlRedactor.scrubText` is the choke
+point — every exception message that becomes a user-visible error
+passes through it, and the query and fragment are dropped. History
+records keep the full URL (needed for retry); history is local-only
+data, and the privacy policy says so.
+
+### Backup is off
+
+`android:allowBackup` went from `true` to `false`. A privacy-first
+app whose data is download history, links, and settings has no
+business copying that data into a cloud backup. The cost is real
+and stated: a user who reinstalls starts clean, including
+onboarding. That is the correct trade for this app.
+
+### The permission audit found nothing to remove
+
+Nine `uses-permission` entries and two system-bound services were
+audited against their code paths (`PermissionAudit.kt`, the single
+source of truth, rendered on the Permissions screen and repeated in
+PRIVACY.md). Every one is used; none was unnecessary, so nothing
+was removed, and the item is recorded as verified-with-no-removal
+rather than as a removal. The closest call is
+`WRITE_EXTERNAL_STORAGE`, which exists only for Android 8-9
+(`maxSdkVersion="28"`).
+
+### Delete-all is a wipe, not a clear
+
+"Delete all my data" cancels running jobs and waits for them to
+finish before deleting anything, so a cancelled job cannot write a
+history record back after the wipe; then it empties the queue,
+deletes every file in the app-private downloads directory, clears
+history, and clears every DataStore preference. The `wiping` flag
+guards `recordHistory` as belt and braces. Published files are
+deliberately not deleted: they are the user's files, outside the
+app. Clearing preferences includes onboarding, so the app shows
+onboarding again — exactly as if just installed.
+
+### No screen recording, verified by absence
+
+No `MediaProjection`, screen-capture, or window-content-retrieval
+API is used anywhere in the code (the only match for those names
+is a comment in the accessibility service saying it never calls
+them). The accessibility service was re-verified in this phase:
+`canRetrieveWindowContent=false`, `canPerformGestures=false`,
+five packages only, hints only, no `getRootInActiveWindow()`. The
+notification listener's notification callbacks are deliberately
+empty. These are code-review verifications, stated as such — this
+phase was a self-audit, never a penetration test.
+
+### The privacy policy states facts, not promises
+
+PRIVACY.md and the in-app privacy screen say what the code does:
+local-only data, network only to user-supplied URLs, no analytics
+or ads, the permission list, the accessibility limits, and the
+user's responsibility for what they download. It does not claim a
+security level the code cannot keep, and it says plainly that
+Phase 8 was a self-audit, not legal advice and not a pen test.
+Copyright and platform-terms reviews reached the same honest
+place: the app downloads only direct links the user supplies, never
+extracts media, never bypasses DRM, logins, or paywalls, and the
+user is responsible for having the right to download a file.

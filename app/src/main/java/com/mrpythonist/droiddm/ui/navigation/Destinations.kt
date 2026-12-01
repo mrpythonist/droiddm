@@ -7,6 +7,7 @@ sealed class Destination(val route: String) {
     data object Permissions : Destination("permissions")
     data object Downloads : Destination("downloads")
     data object Settings : Destination("settings")
+    data object Privacy : Destination("privacy")
 
     /** One download's details, by task or history id. */
     data class Details(val taskId: String) : Destination("details/$taskId") {

@@ -1,5 +1,7 @@
 package com.mrpythonist.droiddm.core.download
 
+import com.mrpythonist.droiddm.core.security.RedirectPolicy
+import com.mrpythonist.droiddm.core.security.UrlRedactor
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -65,13 +67,39 @@ class OkHttpDownloader(private val client: OkHttpClient) {
         data class Failed(val error: DownloadError) : Outcome
     }
 
-    /** Best-effort HEAD: headers only, no body. Null on any failure. */
+    /**
+     * Best-effort HEAD: headers only, no body. Null on any failure.
+     *
+     * Redirects are followed manually under [RedirectPolicy] (Phase 8):
+     * at most five hops, no HTTPS-to-HTTP downgrade, each target
+     * re-validated. OkHttp's automatic redirects are disabled for
+     * this client (see [DownloadEngine.defaultClient]).
+     */
     suspend fun head(url: String): HeadInfo? = withContext(Dispatchers.IO) {
-        val request = Request.Builder().url(url).head().build()
-        try {
-            client.newCall(request).execute().use { response ->
+        var current = url
+        for (hop in 0..RedirectPolicy.MAX_HOPS) {
+            val request = Request.Builder().url(current).head().build()
+            val response = try {
+                client.newCall(request).execute()
+            } catch (_: Exception) {
+                return@withContext null
+            }
+            try {
+                if (RedirectPolicy.isRedirect(response.code)) {
+                    when (val decision = RedirectPolicy.next(
+                        current,
+                        response.header("Location"),
+                        hop,
+                    )) {
+                        is RedirectPolicy.Decision.Follow -> {
+                            current = decision.url
+                            continue
+                        }
+                        is RedirectPolicy.Decision.Refuse -> return@withContext null
+                    }
+                }
                 if (!response.isSuccessful) return@withContext null
-                HeadInfo(
+                return@withContext HeadInfo(
                     contentLength = response.header("Content-Length")?.toLongOrNull()
                         ?: response.body?.contentLength()?.takeIf { it >= 0 },
                     etag = response.header("ETag"),
@@ -80,10 +108,11 @@ class OkHttpDownloader(private val client: OkHttpClient) {
                     acceptRanges = ResumePolicy.acceptsRanges(response.header("Accept-Ranges")),
                     finalUrl = response.request.url.toString(),
                 )
+            } finally {
+                response.close()
             }
-        } catch (_: Exception) {
-            null
         }
+        null
     }
 
     /**
@@ -105,8 +134,13 @@ class OkHttpDownloader(private val client: OkHttpClient) {
         var offset = resumeFrom
         var currentEtag = etag
         var restarted = false
+        var currentUrl = url
+        var redirectsFollowed = 0
         while (true) {
-            when (val attempt = attempt(url, partialFile, offset, currentEtag, expectedSha256, onProgress)) {
+            when (val attempt = attempt(
+                currentUrl, partialFile, offset, currentEtag,
+                expectedSha256, onProgress, redirectsFollowed,
+            )) {
                 is AttemptResult.Done -> return attempt.outcome
                 is AttemptResult.Restart -> {
                     if (restarted) {
@@ -119,6 +153,10 @@ class OkHttpDownloader(private val client: OkHttpClient) {
                     offset = 0
                     currentEtag = null
                 }
+                is AttemptResult.Redirect -> {
+                    currentUrl = attempt.url
+                    redirectsFollowed = attempt.hopsUsed
+                }
             }
         }
     }
@@ -126,8 +164,27 @@ class OkHttpDownloader(private val client: OkHttpClient) {
     private sealed interface AttemptResult {
         data class Done(val outcome: Outcome) : AttemptResult
         object Restart : AttemptResult
+
+        /** Follow a redirect to [url]; [hopsUsed] counts the hops so far. */
+        data class Redirect(val url: String, val hopsUsed: Int) : AttemptResult
     }
 
+    /**
+     * One download attempt: a single HTTP request and, when it
+     * answers, the streaming of its body.
+     *
+     * The whole attempt runs inside one cancellable continuation on
+     * purpose (Phase 4 design, kept in Phase 8): the body is streamed
+     * inside `onResponse`, before the continuation resumes, so a
+     * cancel while the body is streaming still reaches the call
+     * through `invokeOnCancellation` and aborts the read. Splitting
+     * headers from body into two suspensions would detach the
+     * cancellation from the call and the cancel test would hang.
+     *
+     * Redirects are decided here, under [RedirectPolicy], and
+     * returned as [AttemptResult.Redirect] for `download()` to
+     * follow; the hop count travels with it.
+     */
     private suspend fun attempt(
         url: String,
         partialFile: File,
@@ -135,6 +192,7 @@ class OkHttpDownloader(private val client: OkHttpClient) {
         etag: String?,
         expectedSha256: String?,
         onProgress: (Long, Long?) -> Unit,
+        redirectsFollowed: Int,
     ): AttemptResult = suspendCancellableCoroutine { cont ->
         val requestBuilder = Request.Builder().url(url)
         if (resumeFrom > 0) {
@@ -154,14 +212,37 @@ class OkHttpDownloader(private val client: OkHttpClient) {
 
             override fun onResponse(call: Call, response: Response) {
                 try {
-                    if (cont.isActive) {
-                        cont.resume(
-                            streamResponse(
-                                response, partialFile, resumeFrom, etag,
-                                expectedSha256, onProgress,
-                            ),
-                        )
+                    if (!cont.isActive) return
+                    if (RedirectPolicy.isRedirect(response.code)) {
+                        when (val decision = RedirectPolicy.next(
+                            url,
+                            response.header("Location"),
+                            redirectsFollowed,
+                        )) {
+                            is RedirectPolicy.Decision.Follow ->
+                                cont.resume(
+                                    AttemptResult.Redirect(
+                                        decision.url,
+                                        redirectsFollowed + 1,
+                                    ),
+                                )
+                            is RedirectPolicy.Decision.Refuse ->
+                                cont.resume(
+                                    AttemptResult.Done(
+                                        Outcome.Failed(
+                                            DownloadError.Network(decision.reason),
+                                        ),
+                                    ),
+                                )
+                        }
+                        return
                     }
+                    cont.resume(
+                        streamResponse(
+                            response, partialFile, resumeFrom, etag,
+                            expectedSha256, onProgress,
+                        ),
+                    )
                 } catch (ce: CancellationException) {
                     if (cont.isActive) cont.resumeWithException(ce)
                 } catch (e: IOException) {
@@ -284,14 +365,17 @@ class OkHttpDownloader(private val client: OkHttpClient) {
     }
 
     private fun mapIoError(e: IOException): DownloadError {
-        val message = e.message.orEmpty()
+        // Exception messages can carry the URL that failed, query
+        // string and signed token included. Scrub it before the
+        // message becomes a user-visible error (Phase 8).
+        val message = UrlRedactor.scrubText(e.message.orEmpty())
         return when {
             message.contains("ENOSPC", ignoreCase = true) ||
                 message.contains("No space left", ignoreCase = true) ->
                 DownloadError.InsufficientStorage(
                     "There is not enough free space for this file.",
                 )
-            else -> DownloadError.Network(e.message ?: "The connection broke.")
+            else -> DownloadError.Network(message.ifEmpty { "The connection broke." })
         }
     }
 }

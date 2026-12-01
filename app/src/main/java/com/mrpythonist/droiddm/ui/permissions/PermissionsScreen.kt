@@ -33,6 +33,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.mrpythonist.droiddm.R
 import com.mrpythonist.droiddm.core.permissions.PermissionManager
+import com.mrpythonist.droiddm.core.security.PermissionAudit
 
 /**
  * Permission management. Each row shows the live system state and offers
@@ -130,6 +131,37 @@ fun PermissionsScreen(onBack: () -> Unit) {
                     storageLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 },
             )
+        }
+
+        // Other permissions (Phase 8 audit): granted at install, no
+        // action needed, but the user still sees each one with its
+        // justification. The list comes from PermissionAudit, the
+        // single source of truth for the audit.
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = stringResource(R.string.perm_other_title),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.perm_other_body),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                for (entry in PermissionAudit.backgroundEntries(Build.VERSION.SDK_INT)) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = entry.permission.substringAfterLast('.'),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = entry.why,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.weight(1f))

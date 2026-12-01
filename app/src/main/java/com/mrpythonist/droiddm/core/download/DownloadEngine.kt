@@ -91,6 +91,14 @@ class DownloadEngine(
     /** Task ids whose in-flight job was cancelled by a pause, not a cancel. */
     private val pausedIds = ConcurrentHashMap.newKeySet<String>()
 
+    /**
+     * True while [deleteAllLocalData] runs. Jobs cancelled by the wipe
+     * must not write history records back afterwards, or the wipe
+     * would leave fresh records behind (Phase 8).
+     */
+    @Volatile
+    private var wiping = false
+
     private val _tasks = MutableStateFlow<List<DownloadTask>>(emptyList())
     /** Live task list, oldest first. The UI reads this. */
     val tasks: StateFlow<List<DownloadTask>> = _tasks.asStateFlow()
@@ -269,6 +277,38 @@ class DownloadEngine(
     fun clearFinishedTasks() {
         queue.clearFinished()
         publish()
+    }
+
+    /**
+     * Deletes all local data (Phase 8, "Delete all my data").
+     *
+     * Cancels every running job and waits for the jobs to finish, so
+     * no cancelled job can write a history record back afterwards;
+     * removes every task from the queue; deletes every file in the
+     * app-private downloads directory (partials, metadata sidecars,
+     * and completed files that were never published out); and clears
+     * the whole download history.
+     *
+     * Files already published to the public Downloads folder or to a
+     * folder the user picked are the user's files and are NOT
+     * deleted. Published history records are deleted too (the record
+     * is app data; the file is not).
+     */
+    suspend fun deleteAllLocalData() {
+        wiping = true
+        try {
+            val running = jobs.values.toList()
+            running.forEach { it.cancel() }
+            running.forEach { it.join() }
+            queue.clearAll()
+            downloadsDir.listFiles()?.forEach { file ->
+                if (file.isDirectory) file.deleteRecursively() else file.delete()
+            }
+            historyStore.clear()
+            publish()
+        } finally {
+            wiping = false
+        }
     }
 
     /** Hands a download to the system DownloadManager. */
@@ -568,6 +608,10 @@ class DownloadEngine(
     }
 
     private fun recordHistory(task: DownloadTask, publicUri: String? = null) {
+        // A wipe in progress must not leave fresh records behind:
+        // jobs cancelled by deleteAllLocalData finish after the wipe
+        // started, and their records would reappear in history.
+        if (wiping) return
         val record = DownloadHistoryRecord(
             id = task.id,
             url = task.url,
@@ -652,8 +696,12 @@ class DownloadEngine(
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)
-            .followRedirects(true)
-            .followSslRedirects(true)
+            // No automatic redirects (Phase 8): OkHttp follows up to
+            // 20 hops and allows an HTTPS URL to drop to plain HTTP.
+            // The downloader follows redirects itself, one hop at a
+            // time, under RedirectPolicy.
+            .followRedirects(false)
+            .followSslRedirects(false)
             .build()
 
         /** True when [freeBytes] cover [requiredBytes] plus a 1 MiB margin. */

@@ -207,6 +207,17 @@ class AppPreferences(private val context: Context) {
         }
     }
 
+    /**
+     * Deletes every stored preference (Phase 8, "Delete all my
+     * data"). Onboarding, the overlay switch and position, and all
+     * download, detection, and notification settings are gone, so
+     * the app shows onboarding again on the next launch, exactly as
+     * if it had just been installed.
+     */
+    suspend fun clearAll() {
+        context.dataStore.edit { preferences -> preferences.clear() }
+    }
+
     private object Keys {
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val OVERLAY_ENABLED = booleanPreferencesKey("overlay_enabled")

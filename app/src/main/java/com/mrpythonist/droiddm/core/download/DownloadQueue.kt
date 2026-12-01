@@ -90,6 +90,12 @@ class DownloadQueue(maxConcurrent: Int = DEFAULT_MAX_CONCURRENT) {
         tasks.entries.removeIf { it.value.isTerminal }
     }
 
+    /** Removes every task, finished or not. Used by "Delete all my data". */
+    @Synchronized
+    fun clearAll() {
+        tasks.clear()
+    }
+
     companion object {
         /** Two simultaneous downloads: enough to make progress on a
          * second file while the first streams, small enough to keep

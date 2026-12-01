@@ -22,6 +22,7 @@ import com.mrpythonist.droiddm.ui.downloads.DownloadsScreen
 import com.mrpythonist.droiddm.ui.home.HomeScreen
 import com.mrpythonist.droiddm.ui.onboarding.OnboardingScreen
 import com.mrpythonist.droiddm.ui.permissions.PermissionsScreen
+import com.mrpythonist.droiddm.ui.settings.PrivacyScreen
 import com.mrpythonist.droiddm.ui.settings.SettingsScreen
 
 /**
@@ -130,8 +131,12 @@ fun DroidDmNavHost(
             composable(Destination.Settings.route) {
                 SettingsScreen(
                     onOpenPermissions = { navController.navigate(Destination.Permissions.route) },
+                    onOpenPrivacy = { navController.navigate(Destination.Privacy.route) },
                     onReplayOnboarding = { navController.navigate(Destination.Onboarding.route) },
                 )
+            }
+            composable(Destination.Privacy.route) {
+                PrivacyScreen(onBack = { navController.popBackStack() })
             }
             composable(Destination.Permissions.route) {
                 PermissionsScreen(onBack = { navController.popBackStack() })
