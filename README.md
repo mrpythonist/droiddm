@@ -43,7 +43,7 @@ DroidDM does not record your screen, read private messages, collect browsing his
 
 ## Status
 
-Phase 8, Security & Privacy (v0.8.0), is implemented and built (not yet pushed). DroidDM detects what is playing through media sessions, shows it live on Home, turns the floating button's icon green while playback is detected, downloads direct files, and keeps a download running in the background with a dataSync foreground service and progress notifications. Completed files go to the location you choose in Settings. Phase 8 hardened the download path: redirects are followed by hand under a strict policy, error messages are scrubbed of links, every permission is audited with its justification, app backup is off, and Settings has "Delete all my data" plus a privacy policy. See DEVELOPMENT_STATUS.md for the full checklist, and DEVELOPMENT_ROADMAP.md for the phase plan.
+Phase 8, Security & Privacy (v0.8.0), is implemented, built, and pushed (head 146f6586). DroidDM detects what is playing through media sessions, shows it live on Home, turns the floating button's icon green while playback is detected, downloads direct files, and keeps a download running in the background with a dataSync foreground service and progress notifications. Completed files go to the location you choose in Settings. Phase 8 hardened the download path: redirects are followed by hand under a strict policy, error messages are scrubbed of links, every permission is audited with its justification, app backup is off, and Settings has "Delete all my data" plus a privacy policy. Phase 9, Performance & APK Optimization (v0.9.0), is implemented and built (not yet pushed): the dependency graph was audited and cleaned, the APK and AAB were measured (universal APK 1,892,267 bytes, AAB 4,380,176 bytes, about 1.57 MB per ABI on Play), and the results are documented in PERFORMANCE.md. Startup time, CPU, RAM, battery, and leaks still need a real phone and are marked unmeasured there. See DEVELOPMENT_STATUS.md for the full checklist, and DEVELOPMENT_ROADMAP.md for the phase plan.
 
 Current phase work:
 
@@ -85,7 +85,7 @@ Current phase work:
   battery-optimization state and guidance. 250/250 unit tests pass,
   release APK 1,883,192 bytes (1.80 MiB). The per-version and
   per-manufacturer tests need real devices and stay unchecked.
-- Phase 8 v0.8.0: security and privacy. Built, not yet pushed.
+- Phase 8 v0.8.0: security and privacy. Pushed (head 146f6586).
   Redirects are followed by hand (at most five hops, no HTTPS to
   HTTP downgrade, each target re-validated); error messages are
   scrubbed of links; every permission is audited and disclosed;
@@ -93,6 +93,13 @@ Current phase work:
   privacy policy (PRIVACY.md). 274/274 unit tests pass, release APK
   1,892,812 bytes (1.80 MiB). This was a code self-audit, not a
   penetration test.
+- Phase 9 v0.9.0: performance and APK optimization. Built, not yet
+  pushed. Dependencies audited and cleaned (545 bytes saved; R8 had
+  already stripped the unused classes), universal APK 1,892,267
+  bytes (1.80 MiB), AAB 4,380,176 bytes (4.18 MiB), about 1.57 MB
+  per ABI on Play, well under the 10 MB target. 274/274 unit tests
+  pass. Startup time, CPU, RAM, battery, and leaks are unmeasured
+  and need a phone; see PERFORMANCE.md.
 
 ## Supported apps (detection)
 

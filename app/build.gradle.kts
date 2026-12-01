@@ -17,8 +17,8 @@ android {
         applicationId = "com.mrpythonist.droiddm"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.8.0"
+        versionCode = 9
+        versionName = "0.9.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -69,13 +69,17 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.ui)
-    implementation(libs.androidx.ui.graphics)
-    implementation(libs.androidx.ui.tooling.preview)
+    // ui-graphics removed in Phase 9: it arrives transitively through
+    // androidx.compose.ui (ui 1.10.0 declares it), and only Color is
+    // imported from it. The build verifies this.
+    // ui-tooling-preview moved to debugImplementation in Phase 9: no
+    // @Preview exists anywhere in the app, so the artifact only belongs
+    // in debug builds. It was implementation before, for no reason.
+    debugImplementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.foundation.pager)
     // Phase 4: the custom downloader. OkHttp 4.12.0 (5.5.1 is unusable:

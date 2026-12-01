@@ -1,5 +1,48 @@
 # Changelog
 
+## v0.9.0 — 2026-12-01 (Phase 9: Performance & APK Optimization)
+
+A measurement phase: the app was audited, measured, and documented.
+Nothing about what it does changed; what changed is that the size,
+the dependencies, and the background behaviour are now proven with
+numbers instead of assumed.
+
+### Measured
+
+- Universal release APK **1,892,267 bytes (1.80 MiB)**; Android App
+  Bundle **4,380,176 bytes (4.18 MiB)**. Estimated Play Store
+  delivery is about **1.57 MB per ABI** (arm64-v8a 1,571,333,
+  armeabi-v7a 1,570,438, x86_64 1,571,242, x86 1,571,374 bytes,
+  measured with bundletool 1.18.1). The 10 MB per-ABI target is met
+  with room to spare. Full breakdown in PERFORMANCE.md.
+- Single dex, 20,137 method references (no multidex). Native code
+  is two libraries from dependencies, under 18 KB per ABI. The
+  largest single asset is OkHttp's public-suffix list (41 KB).
+- R8 and resource shrinking verified actually running: 50,492
+  removed entries in `usage.txt`, 565 lines in `resources.txt`.
+
+### Changed
+
+- Dependency cleanup: the explicit `lifecycle-viewmodel-compose`
+  declaration is gone (no ViewModel exists in the app), `ui-graphics`
+  is gone as an explicit declaration (it arrives transitively through
+  Compose UI), and `ui-tooling-preview` moved to debug-only (no
+  `@Preview` exists anywhere). Honest accounting: the release APK
+  shrank by 545 bytes. R8 had already been stripping the unused
+  classes, so this is a truthful dependency graph, not a size win.
+- One genuinely unused string removed. Platform 37 re-checked:
+  Google still has not published it, so compileSdk stays 36, the
+  Compose BOM stays 2025.12.01, and OkHttp stays 4.12.0.
+- Startup and background work audited from the code: no blocking
+  work on the main thread at launch, no timers, no polling loops,
+  no wake locks except while a download actively runs.
+
+### Not measured (needs a real phone)
+
+- Cold and warm startup time, idle and overlay CPU, RAM, battery,
+  and memory leaks. These stay unchecked in the Phase 9 checklist
+  and are marked unmeasured in PERFORMANCE.md, never invented.
+
 ## v0.8.0 — 2026-12-01 (Phase 8: Security & Privacy)
 
 A hardening phase: no new download features, but the download path

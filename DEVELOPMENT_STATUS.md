@@ -8,7 +8,7 @@ Minimum Android: Android 8.0 (API 26)
 Target APK Size: ≤ 10 MB per ABI (optimization target)
 Release Target: v1.0.0
 
-Status: Phase 8 COMPLETE 2026-12-01 (17/17 items; build-and-verify only, NOT pushed — awaiting Aqib's go-ahead). Phases 0-7 pushed (head 1825c6eb). Gradle release build WORKS. Release APK 1,892,812 bytes (1.80 MiB), 274/274 unit tests pass via Gradle. Live on-phone run still unverified (Aqib-only). Phases 9-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
+Status: Phase 9 COMPLETE 2026-12-01 (17/24 items; 7 device-only measurements unchecked). Phases 0-8 pushed (head 146f6586). Gradle release build WORKS. Release APK 1,892,267 bytes (1.80 MiB), AAB 4,380,176 bytes (4.18 MiB), 274/274 unit tests pass via Gradle. Live on-phone run still unverified (Aqib-only). Phases 10-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
 Repo: mrpythonist/droiddm (empty at start).
 
 ---
@@ -410,15 +410,15 @@ after v0.5.0 is pushed.
 
 ## Phase 9 – Performance & APK Optimization (v0.9.0)
 
-- [ ] Audit all dependencies
-- [ ] Remove unused dependencies
-- [ ] Enable R8 optimization
-- [ ] Enable resource shrinking
-- [ ] Inspect release APK contents
-- [ ] Analyze native library sizes
-- [ ] Remove unused resources
-- [ ] Optimize vector assets
-- [ ] Optimize application startup
+- [x] Audit all dependencies
+- [x] Remove unused dependencies
+- [x] Enable R8 optimization
+- [x] Enable resource shrinking
+- [x] Inspect release APK contents
+- [x] Analyze native library sizes
+- [x] Remove unused resources
+- [x] Optimize vector assets
+- [x] Optimize application startup
 - [ ] Measure cold startup time
 - [ ] Measure warm startup time
 - [ ] Profile idle CPU consumption
@@ -426,14 +426,29 @@ after v0.5.0 is pushed.
 - [ ] Profile RAM consumption
 - [ ] Investigate memory leaks
 - [ ] Measure battery consumption
-- [ ] Optimize background event processing
-- [ ] Verify no unnecessary polling
-- [ ] Measure per-ABI APK sizes
-- [ ] Measure universal APK size
-- [ ] Generate Android App Bundle
-- [ ] Measure estimated Play Store delivery size
-- [ ] Target ≤ 10 MB per ABI where feasible
-- [ ] Document optimization results
+- [x] Optimize background event processing
+- [x] Verify no unnecessary polling
+- [x] Measure per-ABI APK sizes
+- [x] Measure universal APK size
+- [x] Generate Android App Bundle
+- [x] Measure estimated Play Store delivery size
+- [x] Target ≤ 10 MB per ABI where feasible
+- [x] Document optimization results
+
+### 2026-12-01 — Phase 9 v0.9.0 COMPLETE (17/24; 7 device-only measurements unchecked)
+
+- Platform 37 re-checked 2026-12-01: `sdkmanager --list` still offers only `platforms;android-36` (no android-37 platform exists). Pins stay: compileSdk/targetSdk 36, Compose BOM 2025.12.01, OkHttp 4.12.0. Upgrades wait for Google to publish platform 37.
+- Dependency audit (every declared dependency checked against imports in app/src/main and app/src/test): removed the explicit `lifecycle-viewmodel-compose` declaration (no ViewModel exists anywhere, zero imports — it still arrives transitively via navigation-compose and R8 strips its unused classes, 14 entries in usage.txt); moved `ui-tooling-preview` to debugImplementation (zero @Preview annotations anywhere; usage.txt has zero `androidx.compose.ui.tooling` entries, confirming it is out of the release build); removed the explicit `ui-graphics` declaration (arrives transitively through androidx.compose.ui 1.10.0, only Color is imported; the passing build proves it). Honest accounting: the three removals changed the release APK by 545 bytes (1,892,812 -> 1,892,267) — R8 had already been stripping the unused classes, so the cleanup is about a truthful dependency graph, not size.
+- Removed one genuinely unused string (`status_coming_in_phase`, no code or XML reference). The other two candidates were used: `app_name` in the manifest, `accessibility_service_description` in the accessibility config XML. Resource shrinking already removes unused resources at build time, so no APK delta from this.
+- Vector assets inspected, already minimal: ic_download_24.xml (460 bytes, one path), ic_launcher_foreground.xml (734 bytes, two paths). No bytes saved; final branding is Phase 11.
+- R8 and resource shrinking verified still enabled AND running (not just configured): minifyReleaseWithR8 and optimizeReleaseResources both ran; usage.txt has 50,492 removed entries; resources.txt has 565 lines; mapping.txt present.
+- APK contents inspected (unzip listing + apkanalyzer): 102 files, single classes.dex 2,925,404 bytes, 20,137 method references (no multidex), resources.arsc 194,828, OkHttp publicsuffixes.gz 41,394, AGP-generated baseline.prof 7,673 bytes. Native libraries: only two, from libraries, none of ours — libandroidx.graphics.path.so and libdatastore_shared_counter.so, per-ABI totals arm64-v8a 17,208, armeabi-v7a 11,668, x86 14,432, x86_64 16,984 bytes. Nothing to strip.
+- Per-ABI sizes measured with bundletool 1.18.1 (downloaded for this phase, kept at ~/workspace/droiddm-tools/bundletool-all-1.18.1.jar) from the AAB: estimated Play delivery arm64-v8a 1,571,333, armeabi-v7a 1,570,438, x86_64 1,571,242, x86 1,571,374 bytes; universal APK delivery 1,590,077 bytes. Split APKs store the dex uncompressed (master split 3,068,542 bytes on disk), which is bundletool's install-speed choice; the download sizes above are the compressed transfer sizes. All per-ABI deliveries are ~1.57 MB, about one sixth of the 10 MB target.
+- Startup audited from the code: Application.onCreate does no blocking main-thread work (network callback registration + async DataStore collectors on Dispatchers.IO); engine/notifier/preferences are lazy; MainActivity shows a spinner until the DataStore onboarding flag answers. No code change was needed. AGP ships an auto-generated ART startup profile (assets/dexopt/baseline.prof); its effect on cold start is unmeasured. No Macrobenchmark run: needs a device.
+- Background/polling audit: no Timer, scheduleAtFixedRate, postDelayed, or Handler anywhere; the three while(true) loops are bounded event loops (queue pump returns when empty, retry loop exits on terminal outcome, downloader loop exits on Done/Restart); delay() appears once, the retry backoff. Everything else is event-driven (MediaSession callbacks, accessibility filtering, DataStore flows, NetworkCallback, notifications throttled to 1s/64KiB). No wake locks except while a download actively runs in the dataSync foreground service.
+- Build: `./gradlew assembleRelease bundleRelease testDebugUnitTest` — BUILD SUCCESSFUL in 37m 8s (the long run: dependency changes forced a full recompile plus a second R8 pass for the bundle; the daemon stayed at 60-80% CPU throughout, no approval pause). **274/274 unit tests pass, 0 failures** (no new tests: nothing new was testable pure logic; the audit is verified by the build itself). Release APK **1,892,267 bytes (1.80 MiB)**, versionCode 9, versionName 0.9.0, compileSdk/targetSdk 36, minSdk 26, debug-signed, aapt2-verified. AAB **4,380,176 bytes (4.18 MiB)**. kotlinc printed "Failed connecting to the daemon in 4 retries" during compiles; the build fell back and succeeded (same as Phases 1-8).
+- UNCHECKED (7, all need a real phone with profiling tools — no device/emulator on this VM): cold startup time, warm startup time, idle CPU, overlay CPU, RAM consumption, memory-leak investigation, battery consumption. Aqib-only, recorded as unmeasured in PERFORMANCE.md, never as numbers.
+- Docs: new PERFORMANCE.md (all measured numbers with how they were measured, device-only numbers marked unmeasured, full size history); CHANGELOG v0.9.0; README status + APK baseline; TECHNICAL_DECISIONS section 22; ARCHITECTURE Phase 9 status. Next: Phase 10 v0.10.0, after v0.9.0 is pushed.
 
 ## Phase 10 – Testing & Quality Assurance (v0.10.0)
 

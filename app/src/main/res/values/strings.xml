@@ -27,7 +27,6 @@
     <string name="home_detection_error">Error</string>
     <string name="home_now_playing">Now playing: %1$s</string>
     <string name="home_playing_no_title">Playing in %1$s</string>
-    <string name="status_coming_in_phase">Arrives in Phase %1$d</string>
     <string name="home_no_downloads">No downloads yet.</string>
     <string name="home_setup_permissions">Set up permissions</string>
 

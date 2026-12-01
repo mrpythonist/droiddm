@@ -3,10 +3,10 @@ kotlin = "2.4.21"
 agp = "9.5.0"
 # Compose BOM 2025.12.01 is the latest BOM whose graph compiles against
 # API 36 (UI 1.10.0, Material 3 1.4.0, minCompileSdk 35). BOM 2026.09.00
-# (UI 1.12.1) and 2026.11.01 (UI 1.13.0) both require compileSdk 37,
-# and Google has not published a platform-37 package yet
-# (checked 2026-11-30, repository2-1.xml lists android-36 as latest).
-# Re-check in Phase 9; upgrade the BOM when platform 37 ships.
+# (UI 1.12.1) and 2026.11.01 (UI 1.13.0) both require compileSdk 37.
+# Re-checked 2026-12-01 in Phase 9: sdkmanager --list still offers only
+# platforms;android-36 (no android-37 platform exists yet). The BOM pin
+# stays; upgrade when platform 37 ships.
 composeBom = "2025.12.01"
 # core-ktx 1.17.0 matches core 1.17.0 (minCompileSdk 36). Keep core and
 # core-ktx versions in lockstep: a mismatch duplicates core's classes
@@ -18,14 +18,15 @@ navigationCompose = "2.9.4"
 datastore = "1.1.4"
 junit = "4.13.2"
 # OkHttp 4.12.0: 5.5.1 is unusable, its Android artifact requires
-# compileSdk 37, which Google has not published (checked 2026-12-01).
-# Revisit 5.x in Phase 9 when platform 37 ships.
+# compileSdk 37, which Google has not published (checked 2026-12-01,
+# re-checked in Phase 9). Revisit 5.x when platform 37 ships.
 okhttp = "4.12.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
-androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+# lifecycle-viewmodel-compose removed in Phase 9: no ViewModel exists
+# anywhere in the app (zero imports), so the artifact was dead weight.
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
 androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastore" }

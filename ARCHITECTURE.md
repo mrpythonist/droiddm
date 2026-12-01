@@ -1,9 +1,9 @@
 # DroidDM Architecture
 
-Version: Phase 8, v0.8.0, 2026-12-01
-Status: Phases 0-8 implemented. The overlay engine follows this contract;
+Version: Phase 9, v0.9.0, 2026-12-01
+Status: Phases 0-9 implemented. The overlay engine follows this contract;
 deviations found during implementation are recorded inline below and in
-TECHNICAL_DECISIONS.md sections 15, 16, 17, 19, and 20. If a later phase finds a reason to
+TECHNICAL_DECISIONS.md sections 15, 16, 17, 19, 20, and 22. If a later phase finds a reason to
 change it, update this file in the same phase.
 
 ## Goals
@@ -318,7 +318,7 @@ Every dependency needs a justification. Planned, to be pinned in Phase 1:
 | Jetpack Compose BOM, Material 3, Activity Compose, Lifecycle ViewModel Compose | UI and state. The app is Compose only. |
 | DataStore Preferences | Small settings and overlay position. No database for this. |
 | DataStore Preferences (second file, JSON) | Download history, 100 records. No Room: history is one append-mostly list. |
-| OkHttp 4.12.0 | Custom downloads with Range resume, progress, and redirect control. 5.5.1 needs compileSdk 37, which Google has not published; revisit in Phase 9. |
+| OkHttp 4.12.0 | Custom downloads with Range resume, progress, and redirect control. 5.5.1 needs compileSdk 37, which Google has not published; re-checked in Phase 9, still unpublished. |
 | MiniJson (own code, in `core/download`) | Tiny strict JSON writer/parser for the history store. No JSON library dependency. |
 | AndroidX Core KTX, Lifecycle | Standard Android plumbing. |
 | JUnit, AndroidX Test | Unit and instrumentation tests. |
@@ -327,10 +327,10 @@ Not used: Retrofit, Hilt or Dagger, RxJava, Firebase, any analytics or ads SDK, 
 
 ## Performance budget
 
-- Release APK: target 10 MB or less per ABI. Measured in Phase 1 (baseline) and Phase 9 (final). If it exceeds the target, Phase 9 produces a size breakdown and optimizes the largest contributors. Functionality, security, and compatibility are not cut to hit the number.
-- Cold startup: target under 500 ms on capable devices, excluding system scheduling delays. Measured, not claimed.
-- Idle CPU: near zero. No polling loops, no periodic timers for detection.
-- RAM: measure the overlay service and the app process separately in Phase 9.
+- Release APK: target 10 MB or less per ABI. Measured in Phase 1 (baseline) and Phase 9 (final): universal APK 1,892,267 bytes, AAB 4,380,176 bytes, about 1.57 MB per ABI on Play (bundletool `get-size total`). Target met. Full breakdown in PERFORMANCE.md. Functionality, security, and compatibility are not cut to hit the number.
+- Cold startup: target under 500 ms on capable devices, excluding system scheduling delays. Measured, not claimed. Unmeasured as of Phase 9: needs a real phone.
+- Idle CPU: near zero. No polling loops, no periodic timers for detection. Verified by code audit in Phase 9; unmeasured on a device.
+- RAM: measure the overlay service and the app process separately. Unmeasured as of Phase 9: needs a real phone.
 - Battery: no wake locks except during an active download, and no background service kept alive for detection.
 
 ## Security and privacy

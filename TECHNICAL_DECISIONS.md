@@ -663,3 +663,61 @@ Copyright and platform-terms reviews reached the same honest
 place: the app downloads only direct links the user supplies, never
 extracts media, never bypasses DRM, logins, or paywalls, and the
 user is responsible for having the right to download a file.
+
+## 22. Phase 9 performance and APK optimization decisions (2026-12-01)
+
+### The dependency cleanup saved 545 bytes, and that is the honest number
+
+Removing the explicit `lifecycle-viewmodel-compose` declaration,
+moving `ui-tooling-preview` to debug-only, and dropping the explicit
+`ui-graphics` declaration changed the release APK from 1,892,812 to
+1,892,267 bytes. R8 had already been stripping the unused classes
+(Phase 8's `usage.txt` listed 20 tooling entries removed), so the
+cleanup is about the dependency graph being truthful, not about
+size. Claiming a bigger win would be inventing one.
+
+### A dependency that arrives transitively is not "removed"
+
+`lifecycle-viewmodel-compose` still arrives through
+navigation-compose (14 of its classes appear in `usage.txt` as
+removed by R8). The explicit declaration is gone because no
+ViewModel exists in the app, but the artifact itself is still in
+the graph. The same applies to `ui-graphics`, which arrives through
+`androidx.compose.ui`. Both removals were verified by the build
+passing, not by assuming the graph.
+
+### Per-ABI size comes from bundletool, not from the universal APK
+
+The universal APK (1,892,267 bytes) carries all four ABIs' native
+libraries, so it overstates what any one device downloads. The
+per-ABI numbers in PERFORMANCE.md are bundletool 1.18.1 `get-size
+total` against device specs for each ABI (about 1.57 MB each).
+The split APKs bundletool extracts store the dex uncompressed
+(master split 3,068,542 bytes on disk), which is bundletool's
+install-speed choice; the download sizes are the compressed
+transfer sizes and are the numbers that matter.
+
+### Platform 37 was re-checked, not assumed still missing
+
+`sdkmanager --list` on 2026-12-01 still offers only
+`platforms;android-36`. The Compose BOM stays 2025.12.01 and
+OkHttp stays 4.12.0. The upgrade path is recorded in
+PERFORMANCE.md and in the version catalog comments, and it waits
+for Google to publish the platform.
+
+### Device measurements are unmeasured, not estimated
+
+Cold/warm startup, idle/overlay CPU, RAM, battery, and leaks need
+a real phone with profiling tools. PERFORMANCE.md lists them as
+unmeasured and the seven checklist items stay unchecked. No number
+was estimated from the VM, because a VM number would be a fiction
+about a phone.
+
+### Startup was audited, not rewritten
+
+Nothing in `Application.onCreate()` blocks the main thread and
+nothing heavy is constructed eagerly, so there was no startup
+optimization to make. The AGP-generated ART profile
+(`assets/dexopt/baseline.prof`, 7,673 bytes) ships in the APK;
+its effect is unmeasured. A Macrobenchmark baseline-profile run
+needs a device and was not attempted here.
