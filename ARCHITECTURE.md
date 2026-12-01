@@ -1,7 +1,10 @@
 # DroidDM Architecture
 
-Version: Phase 0, v0.0.1, 2026-11-29
-Status: Design only. No code exists yet. This document is the contract Phase 1 and later phases build against. If implementation finds a reason to change it, update this file in the same phase.
+Version: Phase 2, v0.2.0, 2026-11-30
+Status: Phases 0-2 implemented. The overlay engine follows this contract;
+deviations found during implementation are recorded inline below and in
+TECHNICAL_DECISIONS.md section 15. If a later phase finds a reason to
+change it, update this file in the same phase.
 
 ## Goals
 
@@ -24,10 +27,12 @@ app/
     settings/      DataStore preferences
     common/        result types, time and formatting helpers
   overlay/
-    FloatingOverlayService.kt
-    FloatingButtonController.kt
-    OverlayWindowManager.kt
-    OverlayState.kt
+    FloatingOverlayService.kt   (Phase 2: service lifecycle, foreground notification)
+    FloatingButtonController.kt (Phase 2: button view, drag, snap, tap)
+    OverlayWindowManager.kt     (Phase 2: WindowManager add/remove, screen geometry)
+    OverlayPositioner.kt        (Phase 2: pure position math, unit-tested)
+    OverlayController.kt        (Phase 2: UI-facing enable/disable/sync)
+    OverlayState.kt             (Phase 3: overlay state machine, with detection)
   detection/
     PlaybackDetectionService.kt
     MediaSessionObserver.kt
@@ -57,7 +62,18 @@ Do not create empty packages, unused interfaces, or abstraction layers with no s
 
 ### Overlay
 
-`FloatingOverlayService` owns the overlay lifecycle. `OverlayWindowManager` talks to `WindowManager` and adds a single `TYPE_APPLICATION_OVERLAY` view. `FloatingButtonController` handles drag, edge snapping, position persistence, and taps.
+`FloatingOverlayService` owns the overlay lifecycle. `OverlayWindowManager` talks to `WindowManager` and adds a single `TYPE_APPLICATION_OVERLAY` view. `FloatingButtonController` handles drag, edge snapping, position persistence, and taps. `OverlayPositioner` is the pure position math behind the controller, unit-tested on the JVM. `OverlayController` is the UI-facing switch: Home calls it, it checks the permission, writes the preference, and starts or stops the service.
+
+Phase 2 implementation notes (see TECHNICAL_DECISIONS.md section 15):
+
+- The button is a classic Android view (ImageButton), not a Compose view:
+  a Service has no lifecycle owner for Compose, and the button is one
+  icon in a circle.
+- Position is persisted as fractions of the usable travel range, not
+  pixels, so rotation restores the same relative spot.
+- `OverlayState.kt` (the state machine below) is deferred to Phase 3: its
+  playback states do not exist until detection does. Until then the tap
+  opens the app; Phase 5 replaces the tap with the download action panel.
 
 Rules:
 
@@ -124,6 +140,12 @@ Onboarding explains, in order, what the app does, how the overlay works, what no
 
 ### Notifications and foreground services
 
+- The floating button runs in a foreground service of type `specialUse`
+  (Phase 2), with the subtype property declared in the manifest. The
+  service shows an ongoing notification with a "Turn off" action, calls
+  `startForeground()` at once, and is `START_STICKY` so the button comes
+  back after a system kill. Swiping the app away does not stop it; the
+  user turns it off from Home or the notification.
 - Download progress uses a notification channel for downloads. A foreground service of type `dataSync` runs only while a download is active, calls `startForeground()` within 10 seconds, and stops when the queue is empty.
 - Android 15 caps `dataSync` foreground services at 6 hours per 24 hour window. Long downloads must be able to resume through the queue instead of holding a service open forever.
 - Android 15 also narrows the overlay background-start exemption: an app holding `SYSTEM_ALERT_WINDOW` may start a foreground service from the background only while it has a visible overlay window. The overlay is therefore shown before starting the service from the background, never after.

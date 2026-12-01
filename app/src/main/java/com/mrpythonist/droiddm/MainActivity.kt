@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
+import com.mrpythonist.droiddm.core.overlay.OverlayController
 import com.mrpythonist.droiddm.ui.navigation.DroidDmNavHost
 import com.mrpythonist.droiddm.ui.theme.DroidDMTheme
 import kotlinx.coroutines.launch
@@ -22,6 +23,13 @@ import kotlinx.coroutines.launch
  * overlay callbacks here.
  */
 class MainActivity : ComponentActivity() {
+    override fun onResume() {
+        super.onResume()
+        // The user may have revoked the overlay permission in Settings:
+        // stop the floating button instead of leaving it up without it.
+        OverlayController.stopIfPermissionRevoked(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val appPreferences = (application as DroidDMApplication).appPreferences

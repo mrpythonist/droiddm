@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Floating button size (Phase 2), standard 56dp action-button size. -->
+    <dimen name="overlay_button_size">56dp</dimen>
+</resources>

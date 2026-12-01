@@ -8,12 +8,80 @@ Minimum Android: Android 8.0 (API 26)
 Target APK Size: ≤ 10 MB per ABI (optimization target)
 Release Target: v1.0.0
 
-Status: Phase 0 complete 2026-11-29. Phase 1 implemented 2026-11-29, Gradle release build BLOCKED (see run note below). Phases 2-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT.
+Status: Phase 2 COMPLETE 2026-11-30 (14/20 items; 6 real-device items unchecked). Gradle release build WORKS. Release APK 1,348,177 bytes (1.28 MiB), 19/19 unit tests pass via Gradle. Phases 3-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
 Repo: mrpythonist/droiddm (empty at start).
 
 ---
 
 ## Run notes
+
+### 2026-11-30 — Phase 2 v0.2.0 COMPLETE (14/20; 6 device-only items unchecked)
+
+- Reconciliation first: remote head verified 608d2529 (Phase 1 code pushed).
+  BUT 8 files changed locally after that push and were never pushed: the
+  Phase 1 build-fix session (09:09-09:30 PKT) fixed the Gradle build
+  (BOM pin 2025.12.01, kotlin plugin removal, test IPv4 flag, daemon
+  MaxMetaspaceSize) and updated DEVELOPMENT_STATUS.md, README.md,
+  CHANGELOG.md, TECHNICAL_DECISIONS.md, app/build.gradle.kts,
+  gradle/libs.versions.toml, gradle.properties, build.gradle.kts. The
+  remote still holds the pre-fix build files, which do NOT build (AGP 9.5
+  rejects the kotlin plugin; BOM 2026.11.01 needs compileSdk 37). The 8
+  files ride along in this Phase 2 push; the ready-to-push notice flags
+  them. (Memory now also records them as awaiting his retry-the-push.)
+- Implemented: FloatingOverlayService (foreground, specialUse + subtype
+  property, START_STICKY), FloatingButtonController (56dp amber button,
+  drag with touch slop, edge snap, DataStore fractions), OverlayWindowManager
+  (TYPE_APPLICATION_OVERLAY, FLAG_NOT_FOCUSABLE, maximumWindowMetrics +
+  cutout insets API 30+, defaultDisplay fallback below), OverlayPositioner
+  (pure math), OverlayController (Home toggle, revocation sync). Home
+  toggle + notification "Turn off" action; tap opens the app (Phase 5
+  replaces with the download panel); no auto-start on grant.
+- Build: `./gradlew assembleRelease testDebugUnitTest` — BUILD SUCCESSFUL
+  in 4m 37s (second run; first run 1m 15s failed on one wrong test
+  assertion, fixed: clamp(50,20) with a top inset is (50,100), not
+  (100,100)). 19/19 unit tests pass — OverlayPositionerTest 12 (new),
+  PermissionStateTest 4, OnboardingStateTest 3. R8 ran (43,216 removed
+  entries), resource shrinking ran.
+- Release APK: app-release.apk, 1,348,177 bytes (1.28 MiB), versionCode 2,
+  versionName 0.2.0, compileSdk/targetSdk 36, minSdk 26, debug-signed,
+  aapt2-verified. Merged manifest: service declared, exported=false,
+  foregroundServiceType 0x40000000 (specialUse), subtype property present.
+  R8 mapping confirms the overlay classes survived; resources.txt
+  confirms ic_download_24, overlay colors/dimen, and all overlay strings
+  kept. +50,496 bytes vs the v0.1.0 baseline. Well under 10 MB.
+- Note: kotlinc printed "Failed connecting to the daemon in 4 retries"
+  during the unit-test compile; the build fell back and succeeded.
+- UNCHECKED (6, all need a real device — no device/emulator on this VM):
+  overlay over YouTube, Facebook, Instagram, Chrome, Firefox; overlay
+  CPU/RAM measurement. Aqib-only. Also unverified live: actual overlay
+  rendering/drag on a phone, specialUse behaviour on API 26/29/33,
+  manufacturer overlay quirks (Phase 7 matrix).
+- OverlayState.kt deferred to Phase 3 (its playback states do not exist
+  until detection does); ARCHITECTURE.md updated to record this.
+- Docs updated: CHANGELOG v0.2.0, README status + APK baseline,
+  ARCHITECTURE (Phase 2 status, actual overlay files, specialUse service),
+  TECHNICAL_DECISIONS section 15 (7 overlay decisions).
+- PUSH-GATED: not pushed. Snapshot prepared, manifest at
+  ~/workspace/droiddm-phase2-paths.nul (47 files: the 39 Phase 1 files
+  including the 8 unpushed build-fix files, plus 8 new Phase 2 files).
+  Push on Aqib's explicit go-ahead with: /opt/hatch/bin/github
+  push-files --owner mrpythonist --repo droiddm --branch main --message
+  "Phase 2 v0.2.0: floating overlay engine (includes unpushed Phase 1
+  build fixes; see DEVELOPMENT_STATUS.md)" --source-dir
+  ~/workspace/droiddm --paths-file ~/workspace/droiddm-phase2-paths.nul
+  — then read the files back and advance the sync record with the new
+  commit SHA. Remote head at time of writing: 608d2529.
+
+### 2026-11-30 — Phase 1 v0.1.0 COMPLETE: Gradle release build works
+
+- Aqib enabled other_tcp in Muse settings (2026-11-30 08:47 PKT). Loopback TCP itself works (verified Python and Java cross-process), but the Gradle daemon still failed to connect until the client ran with GRADLE_OPTS="-Djava.net.preferIPv4Stack=true": the client resolved localhost to IPv6 (::1) while the daemon listens on 127.0.0.1. Fix recorded in gradle.properties (daemon jvmargs) and README (client env var). Future builds on this VM must export that GRADLE_OPTS value.
+- AGP 9.5 has built-in Kotlin support and rejects org.jetbrains.kotlin.android: removed that plugin from both build files and the version catalog; replaced the old kotlinOptions block with kotlin { compilerOptions { jvmTarget = JVM_17 } }.
+- Compose BOM downgrade, verified against published AAR metadata: BOM 2026.11.01 (UI 1.13.0, core 1.20.0-alpha01) and BOM 2026.09.00 (UI 1.12.1) both require compileSdk 37. Google has NOT published a platform-37 package (repository2-1.xml, checked 2026-11-30, lists android-36 as latest), so compileSdk 37 is not installable. BOM pinned to 2025.12.01 (UI 1.10.0, Material 3 1.4.0, minCompileSdk 35) and core-ktx to 1.17.0 (core 1.17.0, minCompileSdk 36). compileSdk/targetSdk stay 36. Re-check platform 37 in Phase 9; upgrade the BOM when it ships. The sdkmanager install of platforms;android-37 was attempted and stopped (no such package).
+- Unit-test executor hit the same IPv6 loopback failure (connect timeout after 120 s); fixed by giving test workers jvmArgs("-Djava.net.preferIPv4Stack=true") in app/build.gradle.kts. Daemon MaxMetaspaceSize raised 512m to 1024m (daemon ran out of metaspace on the first full build).
+- Gradle release build, 2026-11-30: `./gradlew assembleRelease testDebugUnitTest` (via installed Gradle 9.6.0, GRADLE_USER_HOME ~/workspace/.gradle-home). First full run 18m 26s on this VM (1.5 shared CPUs); rerun of tests 1m. R8 ran (minifyReleaseWithR8, mapping.txt 23 MB, usage.txt 42,546 removed entries) and resource shrinking ran (optimizeReleaseResources).
+- Baseline release APK: app-release.apk, 1,297,681 bytes (1.24 MiB), universal (no splits configured yet), aapt2-verified: package com.mrpythonist.droiddm, versionCode 1, versionName 0.1.0, compileSdk 36, targetSdk 36, minSdk 26, debug-signed with the debug key (real release signing is Aqib-only, Phase 11). Well under the 10 MB per-ABI target; per-ABI sizes measured in Phase 9. The earlier manual 8,729,519-byte APK is superseded and must not be quoted as the baseline.
+- Tests via Gradle: 7/7 pass — PermissionStateTest 4, OnboardingStateTest 3.
+- Items 12-15 now checked: R8 optimization (config + verified run), resource shrinking (config + verified run), release APK generated, baseline APK size measured.
 
 ### 2026-11-29 — Phase 1 v0.1.0: implemented, Gradle release build blocked
 
@@ -73,27 +141,27 @@ Repo: mrpythonist/droiddm (empty at start).
 - [x] Implement onboarding screens
 - [x] Implement permission management
 - [x] Configure release build
-- [ ] Configure R8 optimization
-- [ ] Configure resource shrinking
-- [ ] Generate initial release APK
-- [ ] Measure baseline APK size
+- [x] Configure R8 optimization
+- [x] Configure resource shrinking
+- [x] Generate initial release APK
+- [x] Measure baseline APK size
 
 ## Phase 2 – Floating Overlay Engine (v0.2.0)
 
-- [ ] Implement overlay permission flow
-- [ ] Implement WindowManager integration
-- [ ] Create floating download button
-- [ ] Implement draggable functionality
-- [ ] Implement screen-edge snapping
-- [ ] Persist floating button position
-- [ ] Support portrait orientation
-- [ ] Support landscape orientation
-- [ ] Handle display cutouts
-- [ ] Implement overlay enable/disable
-- [ ] Prevent duplicate overlay instances
-- [ ] Implement lifecycle management
-- [ ] Handle permission revocation
-- [ ] Handle service termination
+- [x] Implement overlay permission flow
+- [x] Implement WindowManager integration
+- [x] Create floating download button
+- [x] Implement draggable functionality
+- [x] Implement screen-edge snapping
+- [x] Persist floating button position
+- [x] Support portrait orientation
+- [x] Support landscape orientation
+- [x] Handle display cutouts
+- [x] Implement overlay enable/disable
+- [x] Prevent duplicate overlay instances
+- [x] Implement lifecycle management
+- [x] Handle permission revocation
+- [x] Handle service termination
 - [ ] Test overlay over YouTube
 - [ ] Test overlay over Facebook
 - [ ] Test overlay over Instagram

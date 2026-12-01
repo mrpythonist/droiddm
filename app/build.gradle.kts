@@ -1,19 +1,24 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "com.mrpythonist.droiddm"
+    // compileSdk 36: the highest platform package Google has published
+    // (checked 2026-11-30, repository2-1.xml lists android-36 as latest;
+    // no android-37 platform exists yet). Compose UI 1.12.1+ requires
+    // compileSdk 37, so the BOM is pinned to 2025.12.01 (UI 1.10.0,
+    // minCompileSdk 35) until platform 37 ships. targetSdk stays 36
+    // (Play requirement).
     compileSdk = 36
 
     defaultConfig {
         applicationId = "com.mrpythonist.droiddm"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -39,13 +44,24 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
+    // AGP 9 has built-in Kotlin support: kotlinOptions is gone.
+    // jvmTarget is set through the kotlin compilerOptions extension.
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
     }
 
     buildFeatures {
         buildConfig = true
         compose = true
+    }
+
+    // Unit-test workers are forked JVMs that also talk to Gradle over
+    // loopback; without this they hit the same IPv6/localhost failure as
+    // the daemon did (test executor connect timeout, 2026-11-30).
+    tasks.withType<Test>().configureEach {
+        jvmArgs("-Djava.net.preferIPv4Stack=true")
     }
 }
 

@@ -8,6 +8,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Floating button over other apps; granted in Settings, never at runtime. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Floating button service (Phase 2). The service is a foreground
+         service so the button survives while other apps are in front. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <application
         android:name=".DroidDMApplication"
@@ -26,6 +30,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Floating download button (Phase 2). foregroundServiceType
+             "specialUse": the overlay has no dedicated service type, so the
+             subtype property states the use case, as Android 14 requires.
+             Not exported: only this app starts it. -->
+        <service
+            android:name=".core.overlay.FloatingOverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Shows the DroidDM floating download button over other apps so a download can be started from anywhere." />
+        </service>
     </application>
 
 </manifest>

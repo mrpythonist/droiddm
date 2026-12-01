@@ -42,17 +42,20 @@ DroidDM does not record your screen, read private messages, collect browsing his
 
 ## Status
 
-Phase 1, Project Foundation (v0.1.0), is implemented. The app shell builds
-and its unit tests pass, but the Gradle release build is blocked in the
-build VM (see Build below). See DEVELOPMENT_STATUS.md for the full
+Phase 2, Floating Overlay Engine (v0.2.0), is implemented. The floating
+button floats over other apps, drags, snaps to an edge, remembers its
+position, and turns off cleanly. See DEVELOPMENT_STATUS.md for the full
 checklist, and DEVELOPMENT_ROADMAP.md for the phase plan.
 
 Current phase work:
 
 - Phase 0 v0.0.1: research and documentation. Done.
-- Phase 1 v0.1.0: project foundation. Implemented; Gradle release APK
-  pending the environment fix below.
-- Phase 2 v0.2.0: floating overlay engine. Next.
+- Phase 1 v0.1.0: project foundation. Done. Gradle release APK built and
+  measured (see Build below).
+- Phase 2 v0.2.0: floating overlay engine. Done, except the real-device
+  tests (overlay over YouTube, Facebook, Instagram, Chrome, Firefox, and
+  CPU/RAM measurement), which need a phone.
+- Phase 3 v0.3.0: playback detection engine. Next.
 
 ## Build
 
@@ -61,30 +64,41 @@ Set `sdk.dir` in `local.properties` (never committed), then:
 
 ```sh
 chmod +x gradlew   # the snapshot push cannot carry the executable bit
-./gradlew assembleRelease   # R8 + resource shrinking, version 0.1.0
+export GRADLE_OPTS="-Djava.net.preferIPv4Stack=true"  # daemon fix, see below
+./gradlew assembleRelease   # R8 + resource shrinking, version 0.2.0
 ./gradlew testDebugUnitTest # unit tests
 ```
 
 The release build is currently signed with the debug key so a baseline APK
 can be measured. Real release signing is Aqib-only and lands in Phase 11.
 
-Verified toolchain (Phase 1, 2026-11-29):
+Verified toolchain (Phase 1, completed 2026-11-30):
 
 - Kotlin 2.4.21, Android Gradle Plugin 9.5.0, Gradle 9.6.0, JDK 17.0.21.1
-  (Temurin)
+  (Temurin). AGP 9.5 has built-in Kotlin support: the
+  `org.jetbrains.kotlin.android` plugin is rejected and must not be added.
 - compileSdk 36, targetSdk 36, minSdk 26
-- Jetpack Compose BOM **2026.11.01** (Phase 0 listed 2026.11.00; that version
-  does not exist), Material 3
+- Jetpack Compose BOM **2025.12.01** (UI 1.10.0, Material 3 1.4.0,
+  core-ktx 1.17.0). BOM 2026.11.01 and 2026.09.00 both require
+  compileSdk 37, and Google has not published a platform-37 package yet
+  (checked 2026-11-30), so 2025.12.01 is the latest BOM that builds
+  against API 36. Upgrade in Phase 9 when platform 37 ships.
 - OkHttp 5.5.1 for custom downloads (Phase 4), Android DownloadManager for
   ordinary downloads
 
-Environment note: the Gradle daemon needs loopback TCP. In sandboxes where
-direct TCP is blocked, `./gradlew` fails with "Could not dispatch a message
-to the daemon". Enable direct TCP for the build machine (in Muse: Settings
--> Permissions -> Direct network protocols -> other_tcp), then retry the
-build. The code itself was verified in Phase 1 with the toolchain directly
-(kotlinc + aapt2 + d8); see CHANGELOG.md for the manual-verification
-results and limits.
+Baseline release APK (Gradle, R8 + resource shrinking, 2026-11-30):
+**1,348,177 bytes (1.28 MiB)**, versionCode 2, versionName 0.2.0,
+19/19 unit tests pass. Well under the 10 MB per-ABI target. (Phase 1
+baseline was 1,297,681 bytes at v0.1.0; the overlay service, button, and
+12 new tests added 50,496 bytes.)
+
+Environment note: the Gradle daemon needs loopback TCP, and the client
+resolves `localhost` to IPv6 (::1) while the daemon listens on 127.0.0.1,
+so without `GRADLE_OPTS="-Djava.net.preferIPv4Stack=true"` the build
+fails with "A new daemon was started but could not be connected to".
+(In Muse: Settings -> Permissions -> Direct network protocols ->
+other_tcp must also be enabled for the build machine.) The unit-test
+executor needs the same IPv4 flag; it is set in app/build.gradle.kts.
 
 ## Documentation
 

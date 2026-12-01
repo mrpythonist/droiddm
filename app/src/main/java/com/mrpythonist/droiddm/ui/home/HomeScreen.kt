@@ -12,13 +12,17 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -27,7 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.mrpythonist.droiddm.BuildConfig
+import com.mrpythonist.droiddm.DroidDMApplication
 import com.mrpythonist.droiddm.R
+import com.mrpythonist.droiddm.core.overlay.OverlayController
 import com.mrpythonist.droiddm.core.permissions.PermissionManager
 
 /**
@@ -45,6 +51,10 @@ fun HomeScreen(
     var permissionState by remember {
         mutableStateOf(PermissionManager.collectState(context))
     }
+    val appPreferences =
+        (context.applicationContext as DroidDMApplication).appPreferences
+    val overlayEnabled by appPreferences.overlayEnabled.collectAsState(initial = false)
+    val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -101,6 +111,51 @@ fun HomeScreen(
                 StatusRow(
                     label = stringResource(R.string.home_downloads),
                     value = stringResource(R.string.status_coming_in_phase, 4),
+                )
+            }
+        }
+
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.home_overlay_title),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(
+                            when {
+                                !permissionState.overlayGranted ->
+                                    R.string.home_overlay_needs_permission
+                                overlayEnabled -> R.string.home_overlay_on
+                                else -> R.string.home_overlay_off
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = overlayEnabled,
+                    onCheckedChange = { enabled ->
+                        if (enabled && !permissionState.overlayGranted) {
+                            // No permission, no button: open the Settings
+                            // page. Granting there does not auto-start the
+                            // button; the user turns it on here, on purpose.
+                            context.startActivity(
+                                PermissionManager.overlaySettingsIntent(context),
+                            )
+                        } else {
+                            OverlayController.setEnabled(context, scope, enabled)
+                        }
+                    },
                 )
             }
         }

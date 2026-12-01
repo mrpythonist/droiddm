@@ -28,6 +28,18 @@
     <string name="home_how_it_works">How it works</string>
     <string name="home_version">Version %1$s</string>
 
+    <!-- Floating button (Phase 2) -->
+    <string name="home_overlay_title">Floating button</string>
+    <string name="home_overlay_on">On. The button floats over other apps. Drag it to move it, tap it to open DroidDM.</string>
+    <string name="home_overlay_off">Off. Turn it on to show the button over other apps.</string>
+    <string name="home_overlay_needs_permission">Needs the “Display over other apps” permission first. Turn the switch on to open Settings.</string>
+    <string name="overlay_button_description">DroidDM download button</string>
+    <string name="overlay_notification_channel">Floating button</string>
+    <string name="overlay_notification_channel_desc">Shows that the DroidDM floating button is active.</string>
+    <string name="overlay_notification_title">DroidDM floating button is on</string>
+    <string name="overlay_notification_text">Tap to open DroidDM, or turn the button off.</string>
+    <string name="overlay_notification_turn_off">Turn off</string>
+
     <!-- Permissions -->
     <string name="permissions_title">Permissions</string>
     <string name="permissions_intro">DroidDM needs these to work. Each one is granted by you, and each can be taken away again in Settings at any time.</string>

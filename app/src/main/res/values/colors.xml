@@ -2,4 +2,7 @@
 <resources>
     <color name="dark_background">#121212</color>
     <color name="ic_launcher_background">#121212</color>
+    <!-- Floating button (Phase 2): amber circle, dark icon, matches the theme. -->
+    <color name="overlay_button_background">#FFB300</color>
+    <color name="overlay_button_icon">#1A1200</color>
 </resources>

@@ -21,23 +21,25 @@ Rejected: Flutter, React Native, Electron, any Node runtime inside the app. All 
 | compileSdk / targetSdk | 36 | Play requires targetSdk 36 for new apps and updates since 31 Aug 2026; the extension to 1 Nov 2026 has expired. |
 | minSdk | 26 (Android 8.0) | Spec requirement. TYPE_APPLICATION_OVERLAY, the only supported overlay type, starts here. |
 | Build tools | 36.0.0 | AGP 9.5.0 default. |
-| Compose BOM | 2026.11.01 | Phase 1 correction: Phase 0 listed 2026.11.00, which does not exist. 2026.11.01 is the latest BOM per Google Maven metadata, verified 2026-11-29. |
+| Compose BOM | 2025.12.01 | Phase 1 correction (2026-11-30): 2026.11.01 (UI 1.13.0) and 2026.09.00 (UI 1.12.1) both require compileSdk 37, and Google has not published a platform-37 package (repository2-1.xml, checked 2026-11-30, lists android-36 as latest). 2025.12.01 (UI 1.10.0, Material 3 1.4.0, minCompileSdk 35) is the latest BOM that builds against API 36. Re-check in Phase 9. |
 | OkHttp | 5.5.1 | Current stable OkHttp line observed Nov 2026. Fallback is 4.12.0 if 5.x causes a problem in Phase 4. |
-| core-ktx | 1.20.0-alpha01 | Phase 1 correction: the ktx extensions moved into core itself, so this artifact is empty (0 classes). It must match core 1.20.0-alpha01, which Compose UI 1.14.0-alpha01 pulls in; core-ktx 1.18.0 duplicates core's classes and breaks R8/d8. |
+| core-ktx | 1.17.0 | Phase 1 correction (2026-11-30): matches core 1.17.0 (minCompileSdk 36). The 1.20.0-alpha01 pair needs compileSdk 37. Keep core and core-ktx in lockstep; a mismatch duplicates core's classes and breaks R8/d8. |
 
-Phase 1 verification notes (2026-11-29):
+Phase 1 verification notes (2026-11-29, completed 2026-11-30):
 
-- The Gradle build itself could not run in the build VM: the Gradle daemon
-  needs loopback TCP and the sandbox blocks direct TCP (`other_tcp: Deny`).
-  The toolchain was verified instead by resolving every dependency from
-  Google Maven / Maven Central (128 artifacts, max-version conflict
-  resolution, same rule Gradle uses), compiling all sources with kotlinc
-  2.4.21 + the Compose compiler plugin, linking resources with aapt2, and
-  dexing with d8. All 7 unit tests pass. The Gradle release build, R8 run,
-  and shrunk baseline APK size are still pending and need direct TCP
-  enabled for the build machine.
+- The Gradle build now runs on the build VM. Aqib enabled other_tcp
+  2026-11-30; the remaining failure was IPv6 localhost resolution
+  (client to ::1, daemon on 127.0.0.1), fixed with
+  GRADLE_OPTS="-Djava.net.preferIPv4Stack=true" and the same flag in
+  gradle.properties for the daemon. AGP 9.5 rejects the
+  org.jetbrains.kotlin.android plugin (built-in Kotlin support) and the
+  old kotlinOptions block; both were removed. The Gradle release build
+  ran 2026-11-30: R8 + resource shrinking, baseline APK 1,297,681 bytes
+  (1.24 MiB), 7/7 unit tests pass.
 - Dependency resolution also corrected the BOM version (2026.11.00 does not
   exist; 2026.11.01 is latest) and core-ktx (1.20.0-alpha01, see table).
+  Both were later superseded by the compileSdk-37 finding above: BOM
+  2025.12.01, core-ktx 1.17.0.
 - d8 (build-tools 36.0.0, R8 8.10.9) warns that it cannot parse Kotlin
   2.4.21 metadata for some stdlib classes. Warnings only; dexing succeeds.
   The Gradle build may show the same warnings until AGP ships a newer R8.
@@ -155,3 +157,91 @@ Known version differences to handle in code: overlay types (26), scoped storage 
 - If the Phase 1 baseline APK is already over 10 MB per ABI, Phase 9 prioritizes dependency and resource auditing over new features.
 - If OkHttp 5.x causes a problem in Phase 4, fall back to 4.12.0 and record it.
 - If targeting API 37 becomes a Play requirement before v1.0.0, the target moves in Phase 7, with a regression pass.
+
+## 15. Phase 2 overlay decisions (2026-11-30)
+
+### 15.1 Foreground service type `specialUse`
+
+Chosen: the overlay service declares `foregroundServiceType="specialUse"`
+with the `android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE` property stating
+the use case, and the `FOREGROUND_SERVICE_SPECIAL_USE` permission.
+
+Why: Android 14 requires a declared type for every foreground service,
+and the overlay has no dedicated type. `mediaPlayback` would be
+dishonest in Phase 2 (nothing plays yet), `dataSync` is for downloads
+(Phase 4), and `specialUse` is the documented catch-all for cases no
+other type covers. The subtype property is the mechanism Android 14
+requires for `specialUse`.
+
+Risk recorded: `specialUse` is an API 34 concept. Below API 29 the type
+is ignored; on API 29-33 the unknown type bit is masked by the system.
+Real-device behaviour on API 26, 29, and 33 is a Phase 7 compatibility
+check. If Play or a device rejects it, the fallback is a plain
+foreground service with no declared type, recorded at the time.
+
+### 15.2 Classic View button, not a Compose view
+
+Chosen: the floating button is a programmatic `ImageButton` (amber oval
+`GradientDrawable`, download vector, dark icon), not a `ComposeView`.
+
+Why: a Service has no lifecycle owner, `ViewModelStoreOwner`, or saved
+state registry for Compose, and wiring those in by hand is fragile for a
+one-icon button. The classic view is a dozen lines, needs no extra
+dependency, and drags with a plain touch listener.
+
+Rejected: hosting Compose in the overlay. Revisit only if the button
+grows into a panel that genuinely needs Compose layout (Phase 5 will
+decide; the panel is likely an Activity, not a bigger overlay).
+
+### 15.3 Position persisted as fractions, not pixels
+
+Chosen: DataStore stores the button position as fractions of the usable
+travel range (0 = safe edge, 1 = opposite safe edge), computed by the
+pure-Kotlin `OverlayPositioner`.
+
+Why: pixels do not survive rotation or a different screen. Fractions
+restore the same relative spot, and the positioner clamps whatever the
+fractions produce to the current geometry, so a saved position can never
+land off-screen or under a cutout.
+
+### 15.4 START_STICKY, and the overlay outlives the app task
+
+Chosen: `START_STICKY`, and `onTaskRemoved` deliberately does nothing:
+swiping the app away does not stop the floating button.
+
+Why: the button is the product. A floating assistant that vanishes when
+the user swipes the app away is broken by design. The user turns it off
+from Home or from its own notification, both of which are one tap. The
+trade-off is explicit: the button persists until the user says otherwise.
+
+### 15.5 No auto-start on permission grant; revocation stops the service
+
+Chosen: granting overlay permission in Settings does not start the
+button. The user turns it on from Home, on purpose. Conversely, if the
+permission is revoked, the service stops itself on its next start and
+MainActivity stops it on resume.
+
+Why: an overlay appearing the moment a permission is granted is
+surprising, and an overlay lingering after its permission is gone is
+wrong. Both directions are explicit user actions.
+
+### 15.6 Tap opens the app (for now)
+
+Chosen: until Phase 5, tapping the button opens MainActivity. No
+download is offered from the button yet.
+
+Why: there is no detection (Phase 3) and no download engine (Phase 4),
+so there is nothing honest for the tap to do. Opening the app is the
+truthful placeholder, and it is labelled as one in the code.
+
+### 15.7 One-shot DataStore reads use runBlocking in the service
+
+Chosen: the service reads the saved position with `runBlocking` in
+`onStartCommand` and writes the off-state with `runBlocking` in
+`onDestroy`.
+
+Why: a one-shot local DataStore read/write takes milliseconds, and the
+button must appear at its saved spot instead of flashing at the default.
+No network, no long work, and both calls are guarded with try/catch and
+a documented fallback. A coroutine scope is still used for the
+drag-release position writes, which happen off the critical path.
