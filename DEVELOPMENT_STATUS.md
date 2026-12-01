@@ -8,12 +8,24 @@ Minimum Android: Android 8.0 (API 26)
 Target APK Size: ≤ 10 MB per ABI (optimization target)
 Release Target: v1.0.0
 
-Status: Phase 2 COMPLETE 2026-11-30 (14/20 items; 6 real-device items unchecked). Gradle release build WORKS. Release APK 1,348,177 bytes (1.28 MiB), 19/19 unit tests pass via Gradle. Phases 3-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
+Status: Phase 3 COMPLETE 2026-12-01 (17/22 items; 5 real-device items unchecked). Gradle release build WORKS. Release APK 1,353,485 bytes (1.29 MiB), 67/67 unit tests pass via Gradle. Phases 4-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
 Repo: mrpythonist/droiddm (empty at start).
 
 ---
 
 ## Run notes
+
+### 2026-12-01 — Phase 3 v0.3.0 COMPLETE (17/22; 5 device-only items unchecked)
+
+- Implemented (started early at Aqib's request, same push-gated rules as the daily run): PlaybackDetectionService (NotificationListenerService, the media-session gateway; onNotificationPosted/Removed deliberately empty — notification content is never read), MediaSessionObserver (getActiveSessions + OnActiveSessionsChangedListener + per-controller callbacks, no polling, SecurityException reported to the hub instead of crashing), PlaybackStateMachine (pure: start/pause/resume/stop/metadata-change, dedup, app switching), PlaybackInfo + metadata normalisation (blank to null, non-positive duration to null), DetectionPolicy (per-app table for YouTube/Facebook/Instagram/Chrome/Firefox; media URL never exposed), DetectionHub + DetectionEngine (StateFlow snapshot, diagnostics ring buffer capped at 50, counters), OverlayState (DISABLED/WAITING/PLAYBACK_DETECTED/POTENTIAL_MEDIA/DOWNLOAD_AVAILABLE/DOWNLOAD_UNAVAILABLE/ERROR; DOWNLOAD_AVAILABLE unreachable in Phase 3 by design).
+- AccessibilityService investigated and implemented narrowly: DroidDMAccessibilityService observes only window-state/content changes in the five supported apps (config packageNames + AccessibilityEventFilter), canRetrieveWindowContent=false, no gestures, no clicks, no content reading. Events are hints only — they count in diagnostics and never change playback state. Off by default; Permissions screen has an optional row with the Play-risk disclosure. If Play rejects it, it is removed from the Play build; the MediaSession route stays. See TECHNICAL_DECISIONS.md section 4 (updated) and section 16.
+- Wiring: FloatingOverlayService collects the hub and turns the button icon green while playback is detected (tap action unchanged — Phase 5 replaces it). Home shows live detection state (Ready / Playing / Paused / Error / Not set up) plus a now-playing line with an honest "no downloadable file" note. Permissions screen gains the optional accessibility row; PermissionState gains accessibilityEnabled (optional, not part of allGranted).
+- Build: `./gradlew assembleRelease testDebugUnitTest` — BUILD SUCCESSFUL in 10m 32s. 67/67 unit tests pass (48 new Phase 3: PlaybackStateMachineTest 12, DetectionPolicyTest 8, DetectionEngineTest 7, AccessibilityEventFilterTest 7, PlaybackMetadataTest 6, OverlayStateTest 8; plus 19 carried over). R8 ran (43,406 removed entries), resource shrinking ran; mapping confirms detection classes survived, merged manifest confirms both services with their bind permissions, resources.txt confirms accessibility_service_config.xml and the detected-icon colour kept.
+- Release APK: app-release.apk, 1,353,485 bytes (1.29 MiB), versionCode 3, versionName 0.3.0, compileSdk/targetSdk 36, minSdk 26, debug-signed, aapt2-verified. +5,308 bytes vs v0.2.0. Well under 10 MB.
+- Notes: kotlinc printed "Failed connecting to the daemon in 4 retries" during compiles; the build fell back and succeeded (same as Phases 1-2).
+- UNCHECKED (5, all need a real device — no device/emulator on this VM): YouTube, Facebook, Instagram, Chrome, Firefox playback detection. Aqib-only. Also unverified live: actual session delivery from each app, listener behaviour after reboot/revocation, accessibility hints on a phone, manufacturer quirks (Phase 7 matrix).
+- Docs updated: CHANGELOG v0.3.0, README status + APK baseline + supported-apps table, ARCHITECTURE (Phase 3 status, actual detection files), TECHNICAL_DECISIONS section 4 (investigation outcome) and section 16 (7 Phase 3 decisions).
+- PUSH-GATED: not pushed. Snapshot prepared, manifest at ~/workspace/droiddm-phase3-paths.nul (remote head ccb65d37). Push on Aqib's explicit go-ahead with: /opt/hatch/bin/github push-files --owner mrpythonist --repo droiddm --branch main --message "Phase 3 v0.3.0: playback detection engine; see DEVELOPMENT_STATUS.md" --source-dir ~/workspace/droiddm --paths-file ~/workspace/droiddm-phase3-paths.nul — then read the files back and advance the sync record with the new commit SHA.
 
 ### 2026-11-30 — Phase 2 v0.2.0 COMPLETE (14/20; 6 device-only items unchecked)
 
@@ -171,28 +183,28 @@ Repo: mrpythonist/droiddm (empty at start).
 
 ## Phase 3 – Playback Detection Engine (v0.3.0)
 
-- [ ] Implement MediaSession observation
-- [ ] Implement MediaController integration
-- [ ] Identify accessible playback metadata
-- [ ] Investigate AccessibilityService integration
-- [ ] Implement permitted AccessibilityService functionality if justified
-- [ ] Implement playback state machine
-- [ ] Detect playback start events
-- [ ] Detect playback stop events
-- [ ] Detect playback pause events
-- [ ] Identify application package names
-- [ ] Implement supported application policies
-- [ ] Handle missing media metadata
-- [ ] Handle unsupported applications
-- [ ] Filter unrelated accessibility events
-- [ ] Connect detection engine to floating overlay
-- [ ] Implement detection diagnostics
+- [x] Implement MediaSession observation
+- [x] Implement MediaController integration
+- [x] Identify accessible playback metadata
+- [x] Investigate AccessibilityService integration
+- [x] Implement permitted AccessibilityService functionality if justified
+- [x] Implement playback state machine
+- [x] Detect playback start events
+- [x] Detect playback stop events
+- [x] Detect playback pause events
+- [x] Identify application package names
+- [x] Implement supported application policies
+- [x] Handle missing media metadata
+- [x] Handle unsupported applications
+- [x] Filter unrelated accessibility events
+- [x] Connect detection engine to floating overlay
+- [x] Implement detection diagnostics
 - [ ] Test YouTube playback detection
 - [ ] Test Facebook playback detection
 - [ ] Test Instagram playback detection
 - [ ] Test Chrome playback detection
 - [ ] Test Firefox playback detection
-- [ ] Document per-application detection capabilities
+- [x] Document per-application detection capabilities
 
 ## Phase 4 – Download Engine (v0.4.0)
 

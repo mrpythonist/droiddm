@@ -11,11 +11,15 @@ package com.mrpythonist.droiddm.core.permissions
  * - [notificationListenerEnabled]: notification access for the
  *   NotificationListenerService. Needed for playback detection (Phase 3).
  *   The user enables it in Settings; it is never requested at runtime.
+ * - [accessibilityEnabled]: the narrow, optional accessibility service
+ *   (Phase 3). Off by default, never required: it only adds playback
+ *   hints for apps with no usable media session.
  */
 data class PermissionState(
     val overlayGranted: Boolean,
     val notificationsGranted: Boolean,
     val notificationListenerEnabled: Boolean,
+    val accessibilityEnabled: Boolean = false,
 ) {
     /** The product cannot work at all without the overlay permission. */
     val canShowFloatingButton: Boolean get() = overlayGranted

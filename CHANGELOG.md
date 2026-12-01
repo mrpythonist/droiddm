@@ -1,5 +1,55 @@
 # Changelog
 
+## v0.3.0 — 2026-12-01 (Phase 3: Playback Detection Engine)
+
+DroidDM can see what is playing. Media sessions are observed through
+the notification-listener gateway, the overlay button turns green while
+playback is detected, and Home shows the live now-playing state. No
+download is offered from detection: no app exposes a downloadable file.
+
+### Added
+
+- `PlaybackDetectionService`: a `NotificationListenerService` that
+  exists only as the media-session gateway. Its notification callbacks
+  are deliberately empty; notification content is never read.
+- `MediaSessionObserver`: `getActiveSessions()` with the listener
+  component, `OnActiveSessionsChangedListener`, and a callback per
+  controller. No polling. A revoked listener is reported as an error,
+  not a crash.
+- `PlaybackStateMachine`: pure start/pause/resume/stop/metadata-change
+  logic with dedup and app switching, unit-tested.
+- `DetectionPolicy`: the per-app table (YouTube, Facebook, Instagram,
+  Chrome, Firefox) with metadata expectations and honest download
+  availability. See README for the table.
+- `DetectionHub` and `DetectionEngine`: the app-wide detection state
+  as a `StateFlow`, with an in-memory diagnostics log (capped at 50
+  events) and counters.
+- `OverlayState`: the overlay phase machine (DISABLED / WAITING /
+  PLAYBACK_DETECTED / POTENTIAL_MEDIA / DOWNLOAD_AVAILABLE /
+  DOWNLOAD_UNAVAILABLE / ERROR). DOWNLOAD_AVAILABLE is unreachable in
+  this phase by design.
+- Narrow accessibility service (`DroidDMAccessibilityService`): off by
+  default, window-state/content changes only, five supported apps only,
+  no window content, no gestures, no clicks. Events are hints only and
+  never change playback state. An optional Permissions row discloses it.
+- Home now shows live detection state and a now-playing line with an
+  honest "no downloadable file" note.
+
+### Verified in Phase 3
+
+- `./gradlew assembleRelease testDebugUnitTest`: BUILD SUCCESSFUL in
+  10m 32s. 67/67 unit tests pass (48 new).
+- Release APK 1,353,485 bytes (1.29 MiB), versionCode 3, versionName
+  0.3.0. R8 ran (43,406 removed entries), resource shrinking ran; the
+  merged manifest holds both new services with their bind permissions.
+
+### Known limitations
+
+- Per-app playback detection is unverified on a real device (YouTube,
+  Facebook, Instagram, Chrome, Firefox). Those tests are Aqib-only.
+- The accessibility service is in the APK and carries Play review risk;
+  if Play rejects it, it is removed from the Play build.
+
 ## v0.2.0 — 2026-11-30 (Phase 2: Floating Overlay Engine)
 
 The floating download button works: it floats over other apps, drags,

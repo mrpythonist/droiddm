@@ -1,9 +1,9 @@
 # DroidDM Architecture
 
-Version: Phase 2, v0.2.0, 2026-11-30
-Status: Phases 0-2 implemented. The overlay engine follows this contract;
+Version: Phase 3, v0.3.0, 2026-12-01
+Status: Phases 0-3 implemented. The overlay engine follows this contract;
 deviations found during implementation are recorded inline below and in
-TECHNICAL_DECISIONS.md section 15. If a later phase finds a reason to
+TECHNICAL_DECISIONS.md sections 15 and 16. If a later phase finds a reason to
 change it, update this file in the same phase.
 
 ## Goals
@@ -32,13 +32,16 @@ app/
     OverlayWindowManager.kt     (Phase 2: WindowManager add/remove, screen geometry)
     OverlayPositioner.kt        (Phase 2: pure position math, unit-tested)
     OverlayController.kt        (Phase 2: UI-facing enable/disable/sync)
-    OverlayState.kt             (Phase 3: overlay state machine, with detection)
+    OverlayState.kt             (Phase 3: overlay phase machine, with detection)
   detection/
-    PlaybackDetectionService.kt
-    MediaSessionObserver.kt
-    AccessibilityObserver.kt
-    PlaybackState.kt
-    DetectionPolicy.kt
+    PlaybackDetectionService.kt (Phase 3: NotificationListenerService gateway)
+    MediaSessionObserver.kt     (Phase 3: sessions + controller callbacks)
+    PlaybackStateMachine.kt     (Phase 3: pure start/pause/resume/stop logic)
+    PlaybackInfo.kt             (Phase 3: session data + metadata normalisation)
+    DetectionPolicy.kt          (Phase 3: per-app policy table)
+    DetectionHub.kt             (Phase 3: StateFlow snapshot + diagnostics)
+    DroidDMAccessibilityService.kt (Phase 3: narrow, hints-only service)
+    AccessibilityEventFilter.kt (Phase 3: pure event gate)
   download/
     DownloadManager.kt
     DownloadRepository.kt
@@ -71,9 +74,22 @@ Phase 2 implementation notes (see TECHNICAL_DECISIONS.md section 15):
   icon in a circle.
 - Position is persisted as fractions of the usable travel range, not
   pixels, so rotation restores the same relative spot.
-- `OverlayState.kt` (the state machine below) is deferred to Phase 3: its
-  playback states do not exist until detection does. Until then the tap
+- `OverlayState.kt` is implemented in Phase 3: the phase machine
+  (DISABLED / WAITING / PLAYBACK_DETECTED / POTENTIAL_MEDIA /
+  DOWNLOAD_AVAILABLE / DOWNLOAD_UNAVAILABLE / ERROR). DOWNLOAD_AVAILABLE
+  is unreachable until Phases 4-5 supply a real URL; see
+  TECHNICAL_DECISIONS.md section 16.6. Until then the tap
   opens the app; Phase 5 replaces the tap with the download action panel.
+
+Phase 3 implementation notes (see TECHNICAL_DECISIONS.md section 16):
+
+- The notification listener reads sessions only; its notification
+  callbacks are empty no-ops, so no notification content is ever read.
+- The accessibility service is hints-only: a passing event is recorded
+  in diagnostics and never changes playback state. Off by default.
+- Detection diagnostics live in memory only (capped at 50 events).
+- The floating button's icon turns green while playback is detected;
+  the tap action is unchanged.
 
 Rules:
 

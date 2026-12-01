@@ -13,6 +13,8 @@ import androidx.core.app.NotificationCompat
 import com.mrpythonist.droiddm.DroidDMApplication
 import com.mrpythonist.droiddm.MainActivity
 import com.mrpythonist.droiddm.R
+import com.mrpythonist.droiddm.core.detection.DetectionHub
+import com.mrpythonist.droiddm.core.detection.PlaybackStatus
 import com.mrpythonist.droiddm.core.permissions.PermissionManager
 import com.mrpythonist.droiddm.core.settings.AppPreferences
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -38,6 +41,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * - The service never shows an overlay without the permission: if overlay
  *   permission is revoked, the next start (or the system restart after a
  *   kill) stops itself at once, and MainActivity stops it on resume.
+ * - Phase 3: the service collects [DetectionHub] and tells the button
+ *   controller when playback is detected, so the button's icon turns
+ *   green while something plays. The tap action is unchanged; the
+ *   colour is only an indicator, never a promise of a download.
  * - The saved position is read synchronously in [onStartCommand] with
  *   [runBlocking]: a one-shot local DataStore read, milliseconds, so the
  *   button appears at its saved spot instead of flashing at the default.
@@ -98,6 +105,13 @@ class FloatingOverlayService : Service() {
                     OverlayPositioner.DEFAULT_Y_FRACTION
             }
             buttonController.show(xFraction, yFraction)
+            serviceScope.launch {
+                DetectionHub.snapshot.collect { snapshot ->
+                    buttonController.setPlaybackDetected(
+                        snapshot.status == PlaybackStatus.PLAYING,
+                    )
+                }
+            }
         }
         return START_STICKY
     }

@@ -5,4 +5,6 @@
     <!-- Floating button (Phase 2): amber circle, dark icon, matches the theme. -->
     <color name="overlay_button_background">#FFB300</color>
     <color name="overlay_button_icon">#1A1200</color>
+    <!-- Floating button while playback is detected (Phase 3): green icon. -->
+    <color name="overlay_button_detected_icon">#2E7D32</color>
 </resources>

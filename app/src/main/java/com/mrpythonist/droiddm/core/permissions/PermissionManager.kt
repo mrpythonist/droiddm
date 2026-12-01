@@ -1,13 +1,16 @@
 package com.mrpythonist.droiddm.core.permissions
 
 import android.Manifest
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.mrpythonist.droiddm.core.detection.DroidDMAccessibilityService
 
 /**
  * Reads the real permission state from the system and builds the Settings
@@ -28,6 +31,7 @@ object PermissionManager {
         overlayGranted = isOverlayGranted(context),
         notificationsGranted = isNotificationsGranted(context),
         notificationListenerEnabled = isNotificationListenerEnabled(context),
+        accessibilityEnabled = isAccessibilityServiceEnabled(context),
     )
 
     fun isOverlayGranted(context: Context): Boolean =
@@ -42,10 +46,27 @@ object PermissionManager {
     }
 
     fun isNotificationListenerEnabled(context: Context): Boolean {
-        // Until Phase 3 adds the listener service, this always returns false,
-        // which is the honest answer: no listener is enabled yet.
+        // The listener service exists since Phase 3; this is true only
+        // when the user has enabled notification access for DroidDM.
         val enabled = NotificationManagerCompat.getEnabledListenerPackages(context)
         return enabled.contains(context.packageName)
+    }
+
+    /**
+     * True when the narrow accessibility service is enabled in Settings.
+     * Optional and off by default; it only adds playback hints for apps
+     * with no usable media session. See TECHNICAL_DECISIONS.md section 4.
+     */
+    fun isAccessibilityServiceEnabled(context: Context): Boolean {
+        val manager =
+            context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+        return manager
+            .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+            .any { info ->
+                val service = info.resolveInfo.serviceInfo
+                service.packageName == context.packageName &&
+                    service.name == DroidDMAccessibilityService::class.java.name
+            }
     }
 
     /** Opens Settings > "Display over other apps" for this app. */
@@ -58,4 +79,8 @@ object PermissionManager {
     /** Opens Settings > "Notification access". */
     fun notificationListenerSettingsIntent(): Intent =
         Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+
+    /** Opens Settings > Accessibility, where the optional service lives. */
+    fun accessibilitySettingsIntent(): Intent =
+        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
 }

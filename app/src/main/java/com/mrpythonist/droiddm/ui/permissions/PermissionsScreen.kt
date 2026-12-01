@@ -105,6 +105,13 @@ fun PermissionsScreen(onBack: () -> Unit) {
                 }
             },
         )
+        PermissionRow(
+            title = stringResource(R.string.perm_accessibility_title),
+            body = stringResource(R.string.perm_accessibility_body),
+            granted = permissionState.accessibilityEnabled,
+            actionLabel = stringResource(R.string.perm_open_settings),
+            onAction = { context.startActivity(PermissionManager.accessibilitySettingsIntent()) },
+        )
 
         Spacer(modifier = Modifier.weight(1f))
         TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {

@@ -70,6 +70,16 @@ DroidDM is not an accessibility tool, so it cannot claim the exemption. Its acce
 
 Risk recorded honestly: reviewers reject accessibility use at elevated rates, and the review outcome is not fully predictable. If Play rejects it, the Play build ships without the AccessibilityService and keeps the MediaSession route. A separate direct-download build is a decision for Aqib, not something to smuggle past review.
 
+Phase 3 investigation outcome (2026-12-01): implemented narrowly, as
+the service described in section 16.2. The deciding facts: the
+MediaSession route already covers every supported app that publishes a
+session, and accessibility cannot expose a media URL either, so its
+only value is a hint for apps with no usable session. The service is
+therefore hints-only by construction (it cannot change playback state
+or start a download), observes two event types in five packages,
+retrieves no window content, and performs no gestures. The Permissions
+screen discloses it as optional with the Play risk stated.
+
 ## 5. Overlay uses TYPE_APPLICATION_OVERLAY and SYSTEM_ALERT_WINDOW
 
 Chosen: `WindowManager` with `TYPE_APPLICATION_OVERLAY`, granted through the `SYSTEM_ALERT_WINDOW` special permission, which the user turns on manually in Settings. The app opens the Settings screen and explains it; it cannot grant the permission itself.
@@ -245,3 +255,89 @@ button must appear at its saved spot instead of flashing at the default.
 No network, no long work, and both calls are guarded with try/catch and
 a documented fallback. A coroutine scope is still used for the
 drag-release position writes, which happen off the critical path.
+
+## 16. Phase 3 detection decisions (2026-12-01)
+
+### 16.1 The notification listener reads sessions, never content
+
+Chosen: `PlaybackDetectionService` overrides `onNotificationPosted`
+and `onNotificationRemoved` as no-ops. Detection comes only from
+media sessions.
+
+Why: the listener exists as the media-session gateway, and that is the
+whole of its job. Reading notification text would be a second data
+collection with no product purpose, and it would make the permission
+disclosure dishonest. The empty overrides are labelled in the code so
+a later reader does not "fix" them into content reads.
+
+### 16.2 The accessibility service is hints-only by construction
+
+Chosen: `DroidDMAccessibilityService` observes only
+`TYPE_WINDOW_STATE_CHANGED` and `TYPE_WINDOW_CONTENT_CHANGED`, only
+for the five supported packages (enforced in the config's
+`packageNames` and again in `AccessibilityEventFilter`), with
+`canRetrieveWindowContent=false` and no gestures. A passing event is
+recorded in diagnostics as a hint; it never changes playback state.
+
+Why: a hint is the most the API can honestly add. Window changes
+cannot prove playback, and they cannot expose a media URL, so letting
+them drive state would create false "playing" indicators. Keeping the
+service hints-only also keeps it inside the deterministic, rule-based
+shape Play permits, with no clicks and no automation.
+
+### 16.3 One active session, chosen by a pure rule
+
+Chosen: when several sessions exist, the active one is the first
+playing session, else the first paused session. Stopped, dead, and
+error sessions are never active.
+
+Why: Android can have several sessions at once (a paused player plus
+a playing one). The overlay needs one answer, and "playing wins" is
+the only rule that matches what the user hears. The rule lives in the
+pure `PlaybackStateMachine.selectActive`, unit-tested, not in the
+Android adapter.
+
+### 16.4 A paused-only session appearing is not a start
+
+Chosen: the state machine ignores a paused session that appears with
+no playing session before it.
+
+Why: a paused player in the recents list is not playback starting.
+Treating it as a start would flash the button green for media nobody
+is hearing. The machine only starts on playing, and only pauses from
+playing.
+
+### 16.5 Metadata is normalised at the boundary
+
+Chosen: `PlaybackInfo.fromRaw` turns blank titles/artists into null
+and non-positive durations into null, at the point sessions enter the
+engine.
+
+Why: apps publish empty strings and zero durations for live streams
+and ads. Normalising once, at the boundary, means the overlay, Home,
+and diagnostics never re-check the same edge cases and never show an
+empty title.
+
+### 16.6 DOWNLOAD_AVAILABLE is unreachable in Phase 3, on purpose
+
+Chosen: `OverlayStateMachine` can return DOWNLOAD_AVAILABLE, but
+`DetectionPolicy.downloadAvailability` always says unavailable in
+this phase, so the overlay never reaches it.
+
+Why: the phase exists in the machine because the architecture needs
+it, and returning it now would be a lie: detection never sees a URL.
+Phases 4 and 5 feed it once a real direct URL is in hand. A phase
+that cannot be reached yet is honest; a download button that cannot
+download is not.
+
+### 16.7 Diagnostics live in memory only
+
+Chosen: the detection diagnostics log (capped at 50 events) and its
+counters live in `DetectionEngine` memory. Nothing is written to
+disk.
+
+Why: diagnostics exist to explain "why does the button think
+something is playing" while debugging. Persisting them would create a
+playback history file the user never asked for, with no product use
+until Phase 6. If a diagnostics screen wants history later, it can
+opt in explicitly.

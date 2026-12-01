@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Narrow accessibility config for DroidDM (Phase 3).
+     Only window-state and window-content changes, only in the five
+     supported apps, no window content retrieval, no gestures. The
+     service records at most a "hint" that something may be playing;
+     only a media session can prove playback. Off by default. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canRetrieveWindowContent="false"
+    android:canPerformGestures="false"
+    android:description="@string/accessibility_service_description"
+    android:packageNames="com.google.android.youtube,com.facebook.katana,com.instagram.android,com.android.chrome,org.mozilla.firefox"
+    android:settingsActivity="com.mrpythonist.droiddm.MainActivity" />

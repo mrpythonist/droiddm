@@ -46,6 +46,9 @@ class FloatingButtonController(
     private var layoutParams: WindowManager.LayoutParams? = null
     private var geometry: OverlayGeometry? = null
 
+    /** True while the detection engine reports playback. See [setPlaybackDetected]. */
+    private var playbackDetected = false
+
     val isShowing: Boolean get() = buttonView != null
 
     /** Adds the button at the saved position. No-op if it is already showing. */
@@ -69,6 +72,35 @@ class FloatingButtonController(
     }
 
     /**
+     * Called by the service when the detection state changes. While
+     * playback is detected the button's icon turns green, so the user
+     * can tell at a glance that DroidDM sees something playing. The
+     * tap action is unchanged (Phase 5 replaces it with the download
+     * action panel); the colour is only an indicator, never a promise
+     * that a download is available.
+     */
+    fun setPlaybackDetected(detected: Boolean) {
+        if (playbackDetected == detected) return
+        playbackDetected = detected
+        applyPlaybackIndicator()
+    }
+
+    private fun applyPlaybackIndicator() {
+        val view = buttonView as? ImageButton ?: return
+        view.imageTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(
+                context,
+                if (playbackDetected) R.color.overlay_button_detected_icon
+                else R.color.overlay_button_icon,
+            ),
+        )
+        view.contentDescription = context.getString(
+            if (playbackDetected) R.string.overlay_button_playing_description
+            else R.string.overlay_button_description,
+        )
+    }
+
+    /**
      * Re-clamps the button to the new screen size after a rotation or other
      * configuration change, and persists the corrected position so the next
      * start restores it.
@@ -87,7 +119,11 @@ class FloatingButtonController(
         val button = ImageButton(context).apply {
             setImageResource(R.drawable.ic_download_24)
             imageTintList = ColorStateList.valueOf(
-                ContextCompat.getColor(context, R.color.overlay_button_icon),
+                ContextCompat.getColor(
+                    context,
+                    if (playbackDetected) R.color.overlay_button_detected_icon
+                    else R.color.overlay_button_icon,
+                ),
             )
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
@@ -95,7 +131,10 @@ class FloatingButtonController(
                     ContextCompat.getColor(context, R.color.overlay_button_background),
                 )
             }
-            contentDescription = context.getString(R.string.overlay_button_description)
+            contentDescription = context.getString(
+                if (playbackDetected) R.string.overlay_button_playing_description
+                else R.string.overlay_button_description,
+            )
             // The button is the window's root view, so its measured size is
             // what the window wraps: pin it to the button size explicitly.
             minimumWidth = buttonSizePx

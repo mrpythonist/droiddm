@@ -42,10 +42,11 @@ DroidDM does not record your screen, read private messages, collect browsing his
 
 ## Status
 
-Phase 2, Floating Overlay Engine (v0.2.0), is implemented. The floating
-button floats over other apps, drags, snaps to an edge, remembers its
-position, and turns off cleanly. See DEVELOPMENT_STATUS.md for the full
-checklist, and DEVELOPMENT_ROADMAP.md for the phase plan.
+Phase 3, Playback Detection Engine (v0.3.0), is implemented. DroidDM
+detects what is playing through media sessions, shows it live on Home,
+and turns the floating button's icon green while playback is detected.
+See DEVELOPMENT_STATUS.md for the full checklist, and
+DEVELOPMENT_ROADMAP.md for the phase plan.
 
 Current phase work:
 
@@ -55,7 +56,28 @@ Current phase work:
 - Phase 2 v0.2.0: floating overlay engine. Done, except the real-device
   tests (overlay over YouTube, Facebook, Instagram, Chrome, Firefox, and
   CPU/RAM measurement), which need a phone.
-- Phase 3 v0.3.0: playback detection engine. Next.
+- Phase 3 v0.3.0: playback detection engine. Done, except the real-device
+  tests (playback detection in YouTube, Facebook, Instagram, Chrome,
+  Firefox), which need a phone.
+- Phase 4 v0.4.0: download engine. Next.
+
+## Supported apps (detection)
+
+Playback detection reads media sessions, so it can see what is playing
+and its title when the app publishes it. It never sees a downloadable
+file: no app below exposes one, so a download is never offered from
+detection alone. The fallback is sharing or pasting a direct link.
+
+| App | Playback detectable | Metadata | Downloadable from detection |
+| --- | --- | --- | --- |
+| YouTube | Yes | Usually | No |
+| Facebook | Yes | Sometimes | No |
+| Instagram | Yes | Sometimes | No |
+| Chrome | Yes | Usually | No (direct file links only, Phase 4) |
+| Firefox | Yes | Usually | No (direct file links only, Phase 4) |
+
+Per-app detection still needs real-device testing; the table above is
+what the code expects, not what a phone has confirmed.
 
 ## Build
 
@@ -65,7 +87,7 @@ Set `sdk.dir` in `local.properties` (never committed), then:
 ```sh
 chmod +x gradlew   # the snapshot push cannot carry the executable bit
 export GRADLE_OPTS="-Djava.net.preferIPv4Stack=true"  # daemon fix, see below
-./gradlew assembleRelease   # R8 + resource shrinking, version 0.2.0
+./gradlew assembleRelease   # R8 + resource shrinking, version 0.3.0
 ./gradlew testDebugUnitTest # unit tests
 ```
 
@@ -86,11 +108,11 @@ Verified toolchain (Phase 1, completed 2026-11-30):
 - OkHttp 5.5.1 for custom downloads (Phase 4), Android DownloadManager for
   ordinary downloads
 
-Baseline release APK (Gradle, R8 + resource shrinking, 2026-11-30):
-**1,348,177 bytes (1.28 MiB)**, versionCode 2, versionName 0.2.0,
-19/19 unit tests pass. Well under the 10 MB per-ABI target. (Phase 1
-baseline was 1,297,681 bytes at v0.1.0; the overlay service, button, and
-12 new tests added 50,496 bytes.)
+Baseline release APK (Gradle, R8 + resource shrinking, 2026-12-01):
+**1,353,485 bytes (1.29 MiB)**, versionCode 3, versionName 0.3.0,
+67/67 unit tests pass. Well under the 10 MB per-ABI target. (Phase 2
+baseline was 1,348,177 bytes at v0.2.0; the detection engine and 48 new
+tests added 5,308 bytes.)
 
 Environment note: the Gradle daemon needs loopback TCP, and the client
 resolves `localhost` to IPv6 (::1) while the daemon listens on 127.0.0.1,

@@ -33,6 +33,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.mrpythonist.droiddm.BuildConfig
 import com.mrpythonist.droiddm.DroidDMApplication
 import com.mrpythonist.droiddm.R
+import com.mrpythonist.droiddm.core.detection.DetectionHub
+import com.mrpythonist.droiddm.core.detection.DetectionPolicy
+import com.mrpythonist.droiddm.core.detection.PlaybackStatus
 import com.mrpythonist.droiddm.core.overlay.OverlayController
 import com.mrpythonist.droiddm.core.permissions.PermissionManager
 
@@ -54,6 +57,7 @@ fun HomeScreen(
     val appPreferences =
         (context.applicationContext as DroidDMApplication).appPreferences
     val overlayEnabled by appPreferences.overlayEnabled.collectAsState(initial = false)
+    val detection by DetectionHub.snapshot.collectAsState()
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -99,19 +103,50 @@ fun HomeScreen(
                 )
                 StatusRow(
                     label = stringResource(R.string.home_playback_detection),
-                    value = if (permissionState.canDetectPlayback) {
-                        stringResource(R.string.status_ready)
-                    } else {
-                        stringResource(
-                            R.string.status_coming_in_phase,
-                            3,
-                        )
+                    value = when {
+                        !permissionState.canDetectPlayback ->
+                            stringResource(R.string.status_not_set_up)
+                        detection.error != null ->
+                            stringResource(R.string.home_detection_error)
+                        detection.status == PlaybackStatus.PLAYING ->
+                            stringResource(R.string.status_playing)
+                        detection.status == PlaybackStatus.PAUSED ->
+                            stringResource(R.string.status_paused)
+                        else -> stringResource(R.string.status_ready)
                     },
                 )
                 StatusRow(
                     label = stringResource(R.string.home_downloads),
                     value = stringResource(R.string.status_coming_in_phase, 4),
                 )
+                // Live now-playing line (Phase 3). Honest about downloads:
+                // detection never exposes a media URL, so the note says
+                // what is (not) downloadable instead of offering a button.
+                if (detection.status == PlaybackStatus.PLAYING && detection.info != null) {
+                    val info = detection.info!!
+                    val appName = DetectionPolicy.displayNameFor(info.packageName)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = if (info.title != null) {
+                            stringResource(
+                                R.string.home_now_playing,
+                                if (info.artist != null) {
+                                    "${info.title} — ${info.artist} ($appName)"
+                                } else {
+                                    "${info.title} ($appName)"
+                                },
+                            )
+                        } else {
+                            stringResource(R.string.home_playing_no_title, appName)
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = DetectionPolicy.downloadAvailability(detection.policy).second,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
 

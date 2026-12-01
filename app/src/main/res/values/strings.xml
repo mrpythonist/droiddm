@@ -22,6 +22,11 @@
     <string name="home_downloads">Downloads</string>
     <string name="status_ready">Ready</string>
     <string name="status_not_set_up">Not set up</string>
+    <string name="status_playing">Playing</string>
+    <string name="status_paused">Paused</string>
+    <string name="home_detection_error">Error</string>
+    <string name="home_now_playing">Now playing: %1$s</string>
+    <string name="home_playing_no_title">Playing in %1$s</string>
     <string name="status_coming_in_phase">Arrives in Phase %1$d</string>
     <string name="home_no_downloads">No downloads yet. Download support arrives in Phase 4.</string>
     <string name="home_setup_permissions">Set up permissions</string>
@@ -34,6 +39,7 @@
     <string name="home_overlay_off">Off. Turn it on to show the button over other apps.</string>
     <string name="home_overlay_needs_permission">Needs the “Display over other apps” permission first. Turn the switch on to open Settings.</string>
     <string name="overlay_button_description">DroidDM download button</string>
+    <string name="overlay_button_playing_description">DroidDM download button. Media is playing in another app.</string>
     <string name="overlay_notification_channel">Floating button</string>
     <string name="overlay_notification_channel_desc">Shows that the DroidDM floating button is active.</string>
     <string name="overlay_notification_title">DroidDM floating button is on</string>
@@ -46,7 +52,10 @@
     <string name="perm_overlay_title">Display over other apps</string>
     <string name="perm_overlay_body">Draws the floating download button over other apps. Without it there is no floating button.</string>
     <string name="perm_listener_title">Notification access</string>
-    <string name="perm_listener_body">Lets DroidDM read active media sessions: which app is playing, and the title when the app publishes it. No message content is read. Playback detection arrives in Phase 3.</string>
+    <string name="perm_listener_body">Lets DroidDM read active media sessions: which app is playing, and the title when the app publishes it. No message content is read.</string>
+    <string name="perm_accessibility_title">Accessibility (optional)</string>
+    <string name="perm_accessibility_body">Optional, off by default. For apps that publish no usable media session, DroidDM notices window changes in the five supported apps only, and records at most a hint that something may be playing. It never reads screen content, messages, or passwords, and performs no taps or gestures. Google Play reviews accessibility use strictly; if Play rejects it, this is removed from the Play build.</string>
+    <string name="accessibility_service_description">DroidDM notices when a supported app starts showing media, so the floating button can react. It does not read screen content.</string>
     <string name="perm_notifications_title">Notifications</string>
     <string name="perm_notifications_body">Shows download progress and completion. On Android 13 and later this is a runtime permission.</string>
     <string name="perm_granted">Granted</string>
