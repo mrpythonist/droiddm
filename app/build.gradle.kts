@@ -17,10 +17,38 @@ android {
         applicationId = "com.mrpythonist.droiddm"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "0.10.0"
+        versionCode = 11
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // Phase 11: release signing. The keystore is Aqib-only and is never
+    // created here and never committed. When the four properties below
+    // are present (gradle.properties, local.properties, or the
+    // DROIDDM_* environment variables), the release build is signed with
+    // that keystore; when they are absent the release build falls back
+    // to the debug key so it can still be built and measured on this
+    // machine. Never ship a debug-signed build to users. Exact keytool
+    // commands and property values are in RELEASE_CHECKLIST.md.
+    val releaseKeystoreFile =
+        providers.gradleProperty("droiddm.keystore.file").orNull
+            ?: System.getenv("DROIDDM_KEYSTORE_FILE")
+    signingConfigs {
+        create("release") {
+            if (releaseKeystoreFile != null) {
+                storeFile = file(releaseKeystoreFile)
+                storePassword =
+                    providers.gradleProperty("droiddm.keystore.password").orNull
+                        ?: System.getenv("DROIDDM_KEYSTORE_PASSWORD")
+                keyAlias =
+                    providers.gradleProperty("droiddm.key.alias").orNull
+                        ?: System.getenv("DROIDDM_KEY_ALIAS")
+                keyPassword =
+                    providers.gradleProperty("droiddm.key.password").orNull
+                        ?: System.getenv("DROIDDM_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -32,10 +60,14 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            // Temporary: signed with the debug key so a baseline release APK
-            // can be built and measured on this machine. Real release signing
-            // is Aqib-only and lands in Phase 11. Never ship this to users.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig =
+                if (releaseKeystoreFile != null) {
+                    signingConfigs.getByName("release")
+                } else {
+                    // No release keystore configured: debug-signed build
+                    // for measurement only. See the comment above.
+                    signingConfigs.getByName("debug")
+                }
         }
     }
 

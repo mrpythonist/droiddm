@@ -100,7 +100,7 @@ Current phase work:
   per ABI on Play, well under the 10 MB target. 274/274 unit tests
   pass. Startup time, CPU, RAM, battery, and leaks are unmeasured
   and need a phone; see PERFORMANCE.md.
-- Phase 10 v0.10.0: testing and QA. Built, not yet pushed. The
+- Phase 10 v0.10.0: testing and QA. Pushed (head 839648b8). The
   suite grew from 274 to 349 tests, all passing, including
   engine-level integration tests against a loopback server (pause,
   resume, retry, recovery, gates, concurrency, shutdown). The
@@ -109,6 +109,16 @@ Current phase work:
   mid-download. Release APK 1,892,275 bytes (1.80 MiB). Full
   report in QA_REPORT.md. Supported apps and manufacturers still
   need real devices and stay unchecked.
+- Phase 11 v1.0.0: production release. Built, not yet pushed. The
+  final phase: branding and launcher icon finalized, release
+  signing configured (keystore is Aqib-only), privacy policy
+  finalized at v1.0.0, Play listing drafts written (description,
+  Data safety, content classification, accessibility disclosure,
+  permissions review), and the release checklist in
+  RELEASE_CHECKLIST.md splits the rest honestly: signed APK/AAB,
+  install and upgrade verification, screenshots, Play submission,
+  and the v1.0.0 tag are all Aqib-only. Source and docs are
+  complete in the repo; they publish with the push and the tag.
 
 ## Supported apps (detection)
 

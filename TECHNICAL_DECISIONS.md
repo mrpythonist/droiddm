@@ -772,3 +772,65 @@ separate high-priority defect was found: the full suite is green
 and the engine scenarios all behave as specified. The item is
 checked with that stated explicitly in QA_REPORT.md, rather than
 left unchecked for having nothing to fix or checked silently.
+
+## 24. Phase 11 production release decisions (2026-12-01)
+
+### The release is split into done / prepared / Aqib-only, not claimed whole
+
+Phase 11 has 23 items and most of them need a keystore, a phone, a
+Play account, or the GitHub web UI, none of which exists on this
+machine. Checking them would be fabrication. The split is recorded
+in RELEASE_CHECKLIST.md and in DEVELOPMENT_STATUS.md: 10 done here,
+13 Aqib-only. "Resolve release-blocking issues" is deliberately
+left unchecked even though no defect was found on this machine,
+because checking it would claim a verification that only a real
+phone and Play Console can give. The same reasoning as Phase 10's
+"fix high-priority defects" item, applied the other way: there, a
+green suite was evidence about the code; here, a green suite is not
+evidence about installation, upgrade, or Play review.
+
+### Release signing reads properties, falls back to debug, never invents a key
+
+`signingConfigs.release` reads `droiddm.keystore.file`,
+`droiddm.keystore.password`, `droiddm.key.alias`, and
+`droiddm.key.password` from Gradle properties or the `DROIDDM_*`
+environment variables. With no keystore configured the release
+build uses the debug key, exactly as Phases 1-10 did, so the build
+stays measurable here. A real signing key is never generated on
+this machine: the keystore is the app's identity on Play, it cannot
+be replaced later, and creating it in a shared environment would
+put that identity at risk. The `keytool` commands and the property
+names are documented in RELEASE_CHECKLIST.md so Aqib's build is
+one command, not a research task. The commented template lines in
+gradle.properties are deliberately commented: uncommenting them
+with real values in the project file would commit secrets.
+
+### Data safety says "no data collected" and means it
+
+The Data safety draft answers "not collected" for every data type.
+That is verifiable, not aspirational: the dependency list has no
+analytics or advertising library, the Phase 8 audit found zero log
+calls, the only network traffic is the download itself, and
+everything stored is on-device. The one place the draft refuses a
+clean answer is encryption in transit: a user-supplied plain
+`http://` link is unencrypted by the user's choice, so the draft
+does not claim all traffic is encrypted.
+
+### Content classification expects Everyone, with the downloader caveat stated
+
+The app hosts no content and has no user interaction, so the
+questionnaire answers are all "none" and the expected rating is
+Everyone. The draft states the one honest caveat: the app is a
+general-purpose downloader for links the user supplies, and it does
+not filter or rate what sits at the other end of a link. If Play's
+questionnaire asks about that, the answer is the truthful one, not
+the convenient one.
+
+### No screenshots were produced, and none were faked
+
+There is no device or emulator on this machine. PLAY_LISTING.md
+carries a shot list and graphic specs instead of images, and the
+list includes the honest-state screen (playback detected, no
+downloadable file) as a feature to show, not hide. A screenshot
+staged to imply a YouTube or Instagram download would misrepresent
+the app and is explicitly excluded from the shot list.

@@ -8,7 +8,7 @@ Minimum Android: Android 8.0 (API 26)
 Target APK Size: ≤ 10 MB per ABI (optimization target)
 Release Target: v1.0.0
 
-Status: Phase 10 COMPLETE 2026-12-01 (25/27 items; 2 device-only items unchecked). Phases 0-9 pushed (head b03b2677). Gradle release build WORKS. Release APK 1,892,275 bytes (1.80 MiB), 349/349 unit tests pass via Gradle (75 new in Phase 10). Live on-phone run still unverified (Aqib-only). Phase 11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
+Status: Phase 11 COMPLETE 2026-12-01 (10/23 items; 13 Aqib-only items unchecked). Phases 0-10 pushed (head 839648b8). Gradle release build WORKS. Release APK 1,892,263 bytes (1.80 MiB), AAB 4,380,187 bytes, 349/349 unit tests pass via Gradle. Live on-phone run still unverified (Aqib-only). Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
 Repo: mrpythonist/droiddm (empty at start).
 
 ---
@@ -461,6 +461,14 @@ after v0.5.0 is pushed.
 - UNCHECKED (2, both need a real device — no device/emulator on this VM): test supported applications (playback detection in YouTube, Facebook, Instagram, Chrome, Firefox on real apps) and test multiple Android manufacturers. Also device-only and recorded as unverified in QA_REPORT.md, never passed: live network switching, overlay over real apps, overlay CPU/RAM, startup/RAM/battery/leaks, large-file download on a real network, insufficient storage at engine level (the JVM free-space stub reports unlimited space; the decision itself is tested), overlay service start/stop on a phone.
 - Docs: new QA_REPORT.md (what was tested, test counts, what passed, what failed and was fixed, what remains device-only, regression result); CHANGELOG v0.10.0; README status + Phase 10 entry (also corrected the stale "Phase 9 not yet pushed" line — Phase 9 was pushed at head b03b2677); TECHNICAL_DECISIONS section 23. Next: Phase 11 v1.0.0, after v0.10.0 is pushed.
 
+### 2026-12-01 — Phase 11 v1.0.0 COMPLETE (10/23; 13 Aqib-only items unchecked)
+
+- The final phase, and mostly Aqib-only by design. Three-way split recorded in RELEASE_CHECKLIST.md and in the checklist: 10 items done on this VM, 13 Aqib-only. Done: branding finalized (name, tagline, amber on dark); launcher icon finished (amber arrow dropping into a tray, inside the 66dp safe zone, on #121212); release signing configured (`signingConfigs.release` reads `droiddm.keystore.*` properties or `DROIDDM_*` environment variables, falls back to the debug key when none is configured, with the template lines commented in gradle.properties); PRIVACY.md finalized at v1.0.0 and re-verified against the code; Play listing drafts written in PLAY_LISTING.md (short + full description, Data safety "no data collected, no data shared", content classification expecting Everyone with the downloader caveat stated, AccessibilityService disclosure, permission-by-permission policy review reusing the Phase 8 audit, screenshot shot list and promotional-asset specs).
+- Prepared for Aqib, not done here: the keystore (exact keytool commands and property names in RELEASE_CHECKLIST.md; never created on this VM, never committed), screenshots and promotional assets (shot list only — no device, no faked screenshots), the GitHub tag v1.0.0 and release (web-UI steps in RELEASE_CHECKLIST.md; the snapshot-push tool cannot create tags), the Play Console submission (internal testing first, then production; the AAB from this VM is debug-signed and must NOT be uploaded).
+- Left unchecked deliberately: secure signing credentials, signed APK/AAB, release installation, update/upgrade behavior, screenshots, promotional assets, internal testing build, production release, tag v1.0.0, publish source code, publish documentation. "Resolve release-blocking issues" is also unchecked although no defect was found on this machine: a green suite is not evidence about installation, upgrade, or Play review. Source and docs are complete in the repo (all 11 documents present); they publish with the v1.0.0 push and the tag.
+- Build: `./gradlew assembleRelease bundleRelease testDebugUnitTest` — BUILD SUCCESSFUL in 7m 17s. **349/349 unit tests pass, 0 failures** (no new tests: nothing new was testable pure logic). Release APK **1,892,263 bytes (1.80 MiB)** (4 bytes smaller than v0.10.0 — the icon redraw), AAB **4,380,187 bytes (4.18 MiB)**, versionCode 11, versionName 1.0.0, compileSdk/targetSdk 36, minSdk 26, aapt2-verified. apksigner confirms the APK is debug-signed (Android Debug certificate): the signing fallback worked as designed, and this APK must not be shipped or uploaded. R8 ran (usage.txt 50,492 entries), resource shrinking ran (resources.txt 565 lines). kotlinc printed "Failed connecting to the daemon in 4 retries" during compiles; the build fell back and succeeded (same as Phases 1-10).
+- Docs: new RELEASE_CHECKLIST.md (three-way split, keystore commands, tag/release steps, release-notes draft) and PLAY_LISTING.md (Play drafts, Data safety, content classification, accessibility disclosure, permissions review, shot list); CHANGELOG v1.0.0; README status + Phase 11 entry (also corrected the stale "Phase 10 not yet pushed" line — Phase 10 was pushed at head 839648b8); TECHNICAL_DECISIONS section 24. Next: v1.0.0 push on Aqib's go-ahead, then his keystore build, tag, and Play submission. The daily cron stops after Phase 11 is pushed and tagged (per the cron stop condition).
+
 ## Phase 10 – Testing & Quality Assurance (v0.10.0)
 
 - [x] Test playback state transitions
@@ -493,23 +501,23 @@ after v0.5.0 is pushed.
 
 ## Phase 11 – Production Release (v1.0.0)
 
-- [ ] Finalize application branding
-- [ ] Create launcher icon
-- [ ] Configure release signing
+- [x] Finalize application branding
+- [x] Create launcher icon
+- [x] Configure release signing
 - [ ] Secure signing credentials
 - [ ] Generate signed release APK
 - [ ] Generate signed Android App Bundle
 - [ ] Verify release installation
 - [ ] Verify update and upgrade behavior
-- [ ] Finalize privacy policy
-- [ ] Prepare Google Play description
+- [x] Finalize privacy policy
+- [x] Prepare Google Play description
 - [ ] Prepare screenshots
 - [ ] Prepare promotional assets
-- [ ] Complete Data safety declarations
-- [ ] Complete AccessibilityService disclosures where applicable
-- [ ] Review Google Play permissions policy
-- [ ] Complete content classification
-- [ ] Perform final release verification
+- [x] Complete Data safety declarations
+- [x] Complete AccessibilityService disclosures where applicable
+- [x] Review Google Play permissions policy
+- [x] Complete content classification
+- [x] Perform final release verification
 - [ ] Publish internal testing build
 - [ ] Resolve release-blocking issues
 - [ ] Prepare production release

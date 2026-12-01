@@ -1,7 +1,7 @@
 # DroidDM Privacy Policy
 
-Version: v0.8.0, 2026-12-01. This policy describes what the DroidDM
-app (version 0.8.0) actually does, as verified in its source code.
+Version: v1.0.0, 2026-12-01. This policy describes what the DroidDM
+app (version 1.0.0) actually does, as verified in its source code.
 It is a statement of fact about the app, not legal advice, and it is
 not a penetration test: Phase 8 of development was a self-audit of
 the code, not an independent security review.

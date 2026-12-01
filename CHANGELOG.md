@@ -1,5 +1,50 @@
 # Changelog
 
+## v1.0.0 — 2026-12-01 (Phase 11: Production Release)
+
+The first production release. No new behaviour: this phase
+finalizes what is already built and prepares everything Aqib needs
+to sign, publish, and tag it.
+
+### Finalized
+
+- **Branding:** app name "DroidDM", tagline "Floating download
+  assistant", amber `#FFB300` on dark `#121212` throughout.
+- **Launcher icon:** finished adaptive icon — amber download arrow
+  dropping into a tray, inside the safe zone, on the dark
+  background.
+- **Release signing:** `signingConfigs.release` reads the keystore
+  from `droiddm.keystore.*` properties (or `DROIDDM_*` environment
+  variables) and falls back to the debug key when none is
+  configured, so the build stays measurable on this machine. The
+  keystore itself is Aqib-only: never created here, never
+  committed. Exact `keytool` commands are in RELEASE_CHECKLIST.md.
+- **Privacy policy:** PRIVACY.md finalized at v1.0.0 and
+  re-verified against the code.
+- **Play listing drafts:** short and full description, Data safety
+  answers (no data collected, no data shared), content
+  classification (expected rating Everyone),
+  AccessibilityService disclosure, and a permission-by-permission
+  policy review, all in PLAY_LISTING.md. Screenshot shot list and
+  promotional-asset specs included; no screenshots were produced
+  (no device on this machine) and none were faked.
+- **Release checklist:** RELEASE_CHECKLIST.md splits all 23 Phase
+  11 items into done here (10), prepared for Aqib, and Aqib-only
+  (13): signed APK/AAB, install and upgrade verification,
+  screenshots, Play submission, and the v1.0.0 tag.
+
+### Verification
+
+- `./gradlew assembleRelease bundleRelease testDebugUnitTest`:
+  BUILD SUCCESSFUL in 7m 17s. **349/349 unit tests pass, 0
+  failures.** Release APK **1,892,263 bytes (1.80 MiB)**, AAB
+  **4,380,187 bytes (4.18 MiB)**, versionCode 11, versionName
+  1.0.0, compileSdk/targetSdk 36, minSdk 26, aapt2-verified.
+  Verified debug-signed (apksigner shows the Android Debug
+  certificate) — measurement only; the signed release is Aqib's
+  build with his keystore. R8 ran (usage.txt 50,492 entries),
+  resource shrinking ran (resources.txt 565 lines).
+
 ## v0.10.0 — 2026-12-01 (Phase 10: Testing & Quality Assurance)
 
 A testing phase: the suite grew from 274 to **349 tests, all
