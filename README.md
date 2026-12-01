@@ -42,9 +42,11 @@ DroidDM does not record your screen, read private messages, collect browsing his
 
 ## Status
 
-Phase 3, Playback Detection Engine (v0.3.0), is implemented. DroidDM
+Phase 4, Download Engine (v0.4.0), is implemented and pushed. DroidDM
 detects what is playing through media sessions, shows it live on Home,
-and turns the floating button's icon green while playback is detected.
+turns the floating button's icon green while playback is detected, and
+downloads direct files. Tapping the floating button opens the download
+panel, which checks a typed or shared link before offering a download.
 See DEVELOPMENT_STATUS.md for the full checklist, and
 DEVELOPMENT_ROADMAP.md for the phase plan.
 
@@ -63,7 +65,14 @@ Current phase work:
   large-file test, which needs a phone. The engine downloads real
   direct files with pause, resume, retry, queueing, progress, speed,
   ETA, and history; 144/144 unit tests pass, release APK 1,726,860
-  bytes (1.65 MiB). Awaiting push approval.
+  bytes (1.65 MiB).
+- Phase 5 v0.5.0: media and download integration. Done. Tapping the
+  floating button opens a download panel that shows what is playing
+  and checks a typed or shared link before offering a download; a
+  download button appears only for a validated direct file. 185/185
+  unit tests pass, release APK 1,734,088 bytes (1.65 MiB). The live
+  on-phone run (overlay tap, real share, real-network download) is
+  unverified and needs a phone.
 
 ## Supported apps (detection)
 
@@ -109,14 +118,15 @@ Verified toolchain (Phase 1, completed 2026-11-30):
   compileSdk 37, and Google has not published a platform-37 package yet
   (checked 2026-11-30), so 2025.12.01 is the latest BOM that builds
   against API 36. Upgrade in Phase 9 when platform 37 ships.
-- OkHttp 5.5.1 for custom downloads (Phase 4), Android DownloadManager for
-  ordinary downloads
+- OkHttp 4.12.0 for custom downloads (Phase 4), Android DownloadManager for
+  ordinary downloads. OkHttp 5.5.1 is unusable: its Android artifact needs
+  compileSdk 37, which Google has not published.
 
 Baseline release APK (Gradle, R8 + resource shrinking, 2026-12-01):
-**1,353,485 bytes (1.29 MiB)**, versionCode 3, versionName 0.3.0,
-67/67 unit tests pass. Well under the 10 MB per-ABI target. (Phase 2
-baseline was 1,348,177 bytes at v0.2.0; the detection engine and 48 new
-tests added 5,308 bytes.)
+**1,734,088 bytes (1.65 MiB)**, versionCode 5, versionName 0.5.0,
+185/185 unit tests pass. Well under the 10 MB per-ABI target. (Phase 4
+baseline was 1,726,860 bytes at v0.4.0; the panel and integration code
+added 7,228 bytes.)
 
 Environment note: the Gradle daemon needs loopback TCP, and the client
 resolves `localhost` to IPv6 (::1) while the daemon listens on 127.0.0.1,

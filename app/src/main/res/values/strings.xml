@@ -31,6 +31,25 @@
     <string name="home_no_downloads">No downloads yet.</string>
     <string name="home_setup_permissions">Set up permissions</string>
 
+    <!-- Download panel (Phase 5) -->
+    <string name="panel_title">Download</string>
+    <string name="panel_now_playing_title">Now playing</string>
+    <string name="panel_nothing_playing">Nothing is playing right now.</string>
+    <string name="panel_playing_in">Playing in %1$s.</string>
+    <string name="panel_paused_in">Paused in %1$s.</string>
+    <string name="panel_playing_no_title">Playing in %1$s, but it published no title.</string>
+    <string name="panel_manual_title">Download a direct link</string>
+    <string name="panel_manual_body">Paste a direct link to a file. DroidDM checks the link first and only offers a download when it really points at a file.</string>
+    <string name="panel_check_link">Check link</string>
+    <string name="panel_checking">Checking the link…</string>
+    <string name="panel_download">Download</string>
+    <string name="panel_file_type">Type: %1$s</string>
+    <string name="panel_file_size">Size: %1$s</string>
+    <string name="panel_downloads_title">Downloads</string>
+    <string name="panel_download_started">Download started: %1$s</string>
+    <string name="panel_open_app">Open full app</string>
+    <string name="panel_close">Close</string>
+
     <!-- Downloads (Phase 4) -->
     <string name="download_card_title">Download a file</string>
     <string name="download_card_body">Paste a direct http:// or https:// link to a file. Only direct links are downloaded; YouTube, Facebook and Instagram do not expose a file to download.</string>
@@ -55,7 +74,7 @@
 
     <!-- Floating button (Phase 2) -->
     <string name="home_overlay_title">Floating button</string>
-    <string name="home_overlay_on">On. The button floats over other apps. Drag it to move it, tap it to open DroidDM.</string>
+    <string name="home_overlay_on">On. The button floats over other apps. Drag it to move it, tap it to open the download panel.</string>
     <string name="home_overlay_off">Off. Turn it on to show the button over other apps.</string>
     <string name="home_overlay_needs_permission">Needs the “Display over other apps” permission first. Turn the switch on to open Settings.</string>
     <string name="overlay_button_description">DroidDM download button</string>

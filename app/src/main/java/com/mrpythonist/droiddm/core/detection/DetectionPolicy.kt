@@ -119,9 +119,10 @@ object DetectionPolicy {
 
     /**
      * Whether a download can be offered for this playback, and why not.
-     * In Phase 3 the answer is always unavailable: detection sees no URL,
-     * and no download engine exists yet (Phase 4). Phases 4 and 5 refine
-     * this once a real URL is in hand; they never change the fact that
+     * The answer is always unavailable: detection sees no URL. Phase 5
+     * refines this in [PanelStateResolver], which adds a validated
+     * direct link from the user (typed or shared) on top of this
+     * detection-only answer; it never changes the fact that
      * MediaSession exposes no URL.
      */
     fun downloadAvailability(policy: AppDetectionPolicy?): Pair<Boolean, String> =

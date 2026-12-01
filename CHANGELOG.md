@@ -1,5 +1,48 @@
 # Changelog
 
+## v0.5.0 — 2026-12-01 (Phase 5: Media and Download Integration)
+
+Detection and downloads are connected. Tapping the floating button
+opens a download panel that shows what is playing and where it comes
+from, checks a link before offering a download, and starts a real
+download only for a validated direct file. Links can be typed in or
+shared from another app. A YouTube, Facebook, or Instagram link, a
+web page, or a protected stream is refused with a plain explanation
+instead of a download button.
+
+### Added
+
+- `DownloadPanelActivity` + `DownloadPanelScreen`: the contextual
+  download action panel. Now-playing line with the source app, manual
+  link input with a Check link step, a validated-file card (name, type,
+  size) with the Download button, and the live task list from the
+  engine. Single top, so a second tap or share reuses the open panel
+  with the new link.
+- `DownloadCandidateValidator`: HEAD-only link check. Ready only for a
+  real direct file. YouTube, Facebook, and Instagram watch/share links
+  are refused by host before any network call; HLS (`.m3u8`) and DASH
+  (`.mpd`) are refused as protected streams; a web page is refused as
+  a web page. A server that refuses HEAD falls back to the extension
+  alone; anything still unrecognised stays unchecked, never guessed.
+- `MediaTypeClassifier`: file vs web page vs protected stream, from
+  the server MIME type and the extension. The server's MIME type wins
+  over a disagreeing extension.
+- `SharedUrlExtractor`: pulls links out of shared text, stripping
+  sentence punctuation from the end of a pasted URL.
+- `PanelStateResolver`: one panel decision from the detection snapshot
+  plus the candidate check. The Download button exists only in
+  `CandidateReady`; every other state shows the honest reason.
+- Share menu: `MainActivity` is the `ACTION_SEND` target (single top)
+  and forwards the first link in shared text to the panel.
+
+### Changed
+
+- Tapping the floating button opens the download panel instead of the
+  app. The button icon still turns green while playback is detected;
+  the colour is an indicator, never a promise of a download.
+- `DetectionPolicy.downloadAvailability` is now documented as the
+  detection-only answer; Phase 5 refines it in `PanelStateResolver`.
+
 ## v0.4.0 — 2026-12-01 (Phase 4: Download Engine)
 
 DroidDM can download real files. The engine downloads direct HTTP and

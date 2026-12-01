@@ -384,3 +384,29 @@ Section 6 planned a `dataSync` foreground service while a download is active. Ph
 ### No large-file test on the VM beyond the loopback server
 
 A 32 MiB download was streamed through the real OkHttp downloader against a loopback server and hash-verified, which proves streaming, progress, and hashing without loading the file into memory. It does not prove behaviour on a real mobile network, a throttled connection, or a phone that runs out of storage mid-download. Those stay as real-device items.
+
+## 18. Phase 5 integration decisions (2026-12-01)
+
+### The panel, not the button, decides downloadability
+
+The floating button never offers a download by itself: it opens the contextual download action panel, and the panel shows a Download button only when `PanelStateResolver` says `CandidateReady` — a link the user typed or shared that `DownloadCandidateValidator` checked as a real direct file. Detection contributes the now-playing line and the source app name, never a URL. This keeps the Phase 3 promise (no fake download buttons) while connecting detection to the engine: the overlay tap is the entry point, the panel is the decision point, the engine does the work.
+
+### Validation is HEAD-only, then the engine checks again
+
+The validator asks the server for headers only (HEAD) and classifies from the Content-Type and the file name. A server that refuses HEAD falls back to the extension alone; anything still unrecognised stays unchecked rather than guessed. The engine runs its own HEAD when the download starts anyway (Phase 4), so a file that changed between check and start is still handled safely there. One extra HEAD per check is the cost of never offering a download for a web page.
+
+### Media-page hosts are refused before any network call
+
+A link to youtube.com, youtu.be, facebook.com, fb.watch, or instagram.com is a watch/share page, never a direct file, so the validator refuses it by host with an app-specific reason and never contacts the server. The check is by host on purpose: a direct file on a CDN host (for example fbcdn.net) is not caught by it. A YouTube/Facebook/Instagram link therefore fails fast with a clear explanation instead of downloading an HTML page and calling it a file.
+
+### Protected streams are a classification, not a download
+
+HLS (`.m3u8`) and DASH (`.mpd`) links, and their MIME types, classify as `ProtectedStream`: a playlist is not a file, and its segments are a protected stream. The panel says so plainly. No playlist is parsed, no segment is fetched, and no DRM is touched. If a future phase ever supports a legitimate direct file that happens to share an extension, the classifier is the one place to change.
+
+### Share goes to the panel, not to Home
+
+`MainActivity` is the `ACTION_SEND` target and forwards the first link in the shared text to `DownloadPanelActivity` (single top, so a share while the app or panel is open reuses it). The panel auto-checks the shared link on arrival. Sharing goes straight to the panel even before onboarding is done: the panel is self-contained and the user asked for this link. The panel's "Open full app" button is the way back to Home.
+
+### The panel reuses the engine's task list
+
+The panel shows the same `DownloadEngine.tasks` flow Home shows, with the same pause/resume/cancel/retry controls, so a download started from the panel, from a share, or from Home is one download in one list. The row is duplicated in miniature for now; Phase 6 builds the real download screens and replaces both copies with one shared component.

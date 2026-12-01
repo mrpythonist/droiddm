@@ -17,6 +17,7 @@ import com.mrpythonist.droiddm.core.detection.DetectionHub
 import com.mrpythonist.droiddm.core.detection.PlaybackStatus
 import com.mrpythonist.droiddm.core.permissions.PermissionManager
 import com.mrpythonist.droiddm.core.settings.AppPreferences
+import com.mrpythonist.droiddm.ui.panel.DownloadPanelActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,10 +42,11 @@ import java.util.concurrent.atomic.AtomicBoolean
  * - The service never shows an overlay without the permission: if overlay
  *   permission is revoked, the next start (or the system restart after a
  *   kill) stops itself at once, and MainActivity stops it on resume.
- * - Phase 3: the service collects [DetectionHub] and tells the button
- *   controller when playback is detected, so the button's icon turns
- *   green while something plays. The tap action is unchanged; the
- *   colour is only an indicator, never a promise of a download.
+ * - Phase 5: the tap opens the contextual download action panel
+ *   ([DownloadPanelActivity]), which shows what is playing, checks a
+ *   link the user types or shares, and offers a download only for a
+ *   validated direct file. The button colour is only an indicator,
+ *   never a promise of a download.
  * - The saved position is read synchronously in [onStartCommand] with
  *   [runBlocking]: a one-shot local DataStore read, milliseconds, so the
  *   button appears at its saved spot instead of flashing at the default.
@@ -83,7 +85,7 @@ class FloatingOverlayService : Service() {
             windowManager = overlayWindowManager,
             appPreferences = appPreferences,
             scope = serviceScope,
-            onTap = { openApp() },
+            onTap = { openPanel() },
         )
     }
 
@@ -145,12 +147,14 @@ class FloatingOverlayService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     /**
-     * Tap action until Phase 5: opens the app. Phase 5 replaces this with
-     * the contextual download action panel. No download is offered here.
+     * Tap action since Phase 5: opens the contextual download action
+     * panel, which shows what is playing and checks a link before
+     * offering a download. It never opens the app as a placeholder
+     * and never offers a download on its own.
      */
-    private fun openApp() {
-        val intent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+    private fun openPanel() {
+        val intent = Intent(this, DownloadPanelActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         startActivity(intent)
     }

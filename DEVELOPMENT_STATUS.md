@@ -8,7 +8,7 @@ Minimum Android: Android 8.0 (API 26)
 Target APK Size: ≤ 10 MB per ABI (optimization target)
 Release Target: v1.0.0
 
-Status: Phase 3 COMPLETE 2026-12-01 (17/22 items; 5 real-device items unchecked). Gradle release build WORKS. Release APK 1,353,485 bytes (1.29 MiB), 67/67 unit tests pass via Gradle. Phases 4-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
+Status: Phase 5 COMPLETE 2026-12-01 (15/15 items; build-and-verify only, NOT pushed — awaiting Aqib's go-ahead). Phases 0-4 pushed (head 35c5cdc0). Gradle release build WORKS. Release APK 1,734,088 bytes (1.65 MiB), 185/185 unit tests pass via Gradle. Phases 6-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
 Repo: mrpythonist/droiddm (empty at start).
 
 ---
@@ -279,21 +279,65 @@ unit-tested). Next: Phase 5 v0.5.0, after v0.4.0 is pushed.
 
 ## Phase 5 – Media and Download Integration (v0.5.0)
 
-- [ ] Connect playback detection with floating overlay
-- [ ] Implement contextual download action panel
-- [ ] Implement authorized media resource validation
-- [ ] Implement supported media URL handling
-- [ ] Implement manual URL input
-- [ ] Implement Android Share menu integration
-- [ ] Implement supported media type identification
-- [ ] Handle unsupported media
-- [ ] Handle protected and DRM media
-- [ ] Implement unavailable download state
-- [ ] Prevent misleading download buttons
-- [ ] Identify source application
-- [ ] Implement download initiation from overlay
-- [ ] Implement end-to-end download workflow
-- [ ] Test downloads independently of playback detection
+- [x] Connect playback detection with floating overlay
+- [x] Implement contextual download action panel
+- [x] Implement authorized media resource validation
+- [x] Implement supported media URL handling
+- [x] Implement manual URL input
+- [x] Implement Android Share menu integration
+- [x] Implement supported media type identification
+- [x] Handle unsupported media
+- [x] Handle protected and DRM media
+- [x] Implement unavailable download state
+- [x] Prevent misleading download buttons
+- [x] Identify source application
+- [x] Implement download initiation from overlay
+- [x] Implement end-to-end download workflow
+- [x] Test downloads independently of playback detection
+
+### Run note — 2026-12-01 (Phase 5 v0.5.0, build-and-verify only, not pushed)
+
+15 of 15 items checked. `./gradlew assembleRelease testDebugUnitTest`:
+BUILD SUCCESSFUL in 9m 59s (first run; a second incremental run after
+a one-line warning cleanup also passed in 6m 7s). 185/185 unit tests
+pass (41 new Phase 5). Release APK 1,734,088 bytes (1.65 MiB),
+versionCode 5, versionName 0.5.0, compileSdk/targetSdk 36, minSdk 26,
+debug-signed, aapt2-verified. R8 ran (48,183 removed entries),
+resource shrinking ran. APK up 7,228 bytes from v0.4.0; still well
+under the 10 MB target.
+
+Integration: `core/integration/` — MediaTypeClassifier (file vs web
+page vs protected stream; server MIME wins over extension),
+SharedUrlExtractor (links out of shared text, trailing punctuation
+stripped), DownloadCandidateValidator (HEAD-only check: Ready only
+for a real direct file; YouTube/Facebook/Instagram watch links
+refused by host before any network call; HLS/DASH refused as
+protected streams; HEAD refusal falls back to the extension),
+PanelStateResolver (one panel decision from the detection snapshot
+plus the candidate check; Download button exists only in
+CandidateReady). `ui/panel/` — DownloadPanelActivity (single top)
+plus DownloadPanelScreen (now-playing line with source app, manual
+link input with Check link, validated file card with type/size and
+Download button, live task list from the engine). Overlay tap now
+opens the panel instead of the app. MainActivity is the ACTION_SEND
+target (single top) and forwards the first shared link to the panel.
+Merged manifest verified in the APK: SEND intent-filter and the
+panel activity (exported=false, singleTop) present.
+
+The build waited once on a loopback permission approval (Gradle
+daemon/test-worker connection to 127.0.0.1); approved, then ran
+through. kotlinc printed "Failed connecting to the daemon in 4
+retries" during compiles; the build fell back and succeeded (same as
+Phases 1-4). One warning cleaned up (unnecessary `!!` in the panel
+screen); the matching pre-existing warning in HomeScreen was left
+alone.
+
+Unchecked: nothing on the checklist. Unverified live (no device on
+this VM): the on-phone run — overlay tap opening the panel, a real
+share from another app, and a download over a real mobile network.
+The validator and the engine are proven against a loopback server,
+but the tap-through on a phone is Aqib-only. Next: Phase 6 v0.6.0,
+after v0.5.0 is pushed.
 
 ## Phase 6 – User Interface (v0.6.0)
 

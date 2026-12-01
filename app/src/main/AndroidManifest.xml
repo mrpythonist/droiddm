@@ -27,12 +27,32 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.DroidDM">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Share menu (Phase 5): another app sharing text into
+                 DroidDM forwards the first link in it to the download
+                 panel. Single top so a share while the app is open
+                 arrives in onNewIntent instead of stacking activities. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
+
+        <!-- Contextual download action panel (Phase 5). Opened by
+             tapping the floating button or by sharing a link. Not
+             exported: only this app starts it. Single top so a second
+             tap/share while it is open reuses it with the new link. -->
+        <activity
+            android:name=".ui.panel.DownloadPanelActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.DroidDM" />
 
         <!-- Floating download button (Phase 2). foregroundServiceType
              "specialUse": the overlay has no dedicated service type, so the

@@ -1,7 +1,7 @@
 # DroidDM Architecture
 
-Version: Phase 4, v0.4.0, 2026-12-01
-Status: Phases 0-4 implemented. The overlay engine follows this contract;
+Version: Phase 5, v0.5.0, 2026-12-01
+Status: Phases 0-5 implemented. The overlay engine follows this contract;
 deviations found during implementation are recorded inline below and in
 TECHNICAL_DECISIONS.md sections 15, 16, and 17. If a later phase finds a reason to
 change it, update this file in the same phase.
@@ -59,11 +59,19 @@ app/
     SystemDownloadManager.kt    hand-off to the system DownloadManager
     IntegrityVerifier.kt        SHA-256 verification, Digest header
     MiniJson.kt                 tiny JSON writer/parser, no JSON library
+  integration/     (Phase 5: detection + download integration)
+    MediaTypeClassifier.kt      file vs web page vs protected stream
+    SharedUrlExtractor.kt       pull links out of shared text
+    DownloadCandidateValidator.kt  HEAD-check a link before offering it
+    PanelState.kt               one panel decision from snapshot + candidate
   ui/
     onboarding/
     dashboard/
     downloads/
     settings/
+    panel/         (Phase 5: contextual download action panel)
+      DownloadPanelActivity.kt  single-top panel entry (overlay tap, share)
+      DownloadPanelScreen.kt    now playing + link check + live tasks
     components/
     theme/
 ```
@@ -86,9 +94,12 @@ Phase 2 implementation notes (see TECHNICAL_DECISIONS.md section 15):
 - `OverlayState.kt` is implemented in Phase 3: the phase machine
   (DISABLED / WAITING / PLAYBACK_DETECTED / POTENTIAL_MEDIA /
   DOWNLOAD_AVAILABLE / DOWNLOAD_UNAVAILABLE / ERROR). DOWNLOAD_AVAILABLE
-  is unreachable until Phases 4-5 supply a real URL; see
-  TECHNICAL_DECISIONS.md section 16.6. Until then the tap
-  opens the app; Phase 5 replaces the tap with the download action panel.
+  stays unreachable from detection alone: detection never sees a URL,
+  so the phase machine still reports DOWNLOAD_UNAVAILABLE for social
+  playback. Phase 5 supplies a real URL through a different path — the
+  user types or shares a link, `DownloadCandidateValidator` checks it,
+  and `PanelStateResolver` decides the panel. The tap opens the
+  download action panel (see below).
 
 Phase 3 implementation notes (see TECHNICAL_DECISIONS.md section 16):
 
@@ -97,8 +108,17 @@ Phase 3 implementation notes (see TECHNICAL_DECISIONS.md section 16):
 - The accessibility service is hints-only: a passing event is recorded
   in diagnostics and never changes playback state. Off by default.
 - Detection diagnostics live in memory only (capped at 50 events).
-- The floating button's icon turns green while playback is detected;
-  the tap action is unchanged.
+- The floating button's icon turns green while playback is detected.
+
+Phase 5 implementation notes (see TECHNICAL_DECISIONS.md section 18):
+
+- The tap opens `DownloadPanelActivity` (single top), which shows what
+  is playing with its source app, checks a typed or shared link with a
+  HEAD request, and offers a download only for a validated direct file.
+- `MainActivity` is the `ACTION_SEND` target and forwards the first
+  link in shared text to the panel.
+- The panel shows the same `DownloadEngine.tasks` list Home shows, so
+  a download started anywhere is one download in one list.
 
 Rules:
 
