@@ -1,9 +1,9 @@
 # DroidDM Architecture
 
-Version: Phase 6, v0.6.0, 2026-12-01
-Status: Phases 0-6 implemented. The overlay engine follows this contract;
+Version: Phase 7, v0.7.0, 2026-12-01
+Status: Phases 0-7 implemented. The overlay engine follows this contract;
 deviations found during implementation are recorded inline below and in
-TECHNICAL_DECISIONS.md sections 15, 16, 17, and 19. If a later phase finds a reason to
+TECHNICAL_DECISIONS.md sections 15, 16, 17, 19, and 20. If a later phase finds a reason to
 change it, update this file in the same phase.
 
 ## Goals
@@ -23,9 +23,20 @@ app/
   MainActivity.kt
   core/
     permissions/   permission checks and Settings intents
-    storage/       MediaStore and SAF helpers, safe filenames
     settings/      DataStore preferences
-    common/        result types, time and formatting helpers
+    system/        (Phase 7: notifications, foreground service, storage, battery, boot)
+      PlatformCapabilities.kt  pure API-level gates, unit-tested
+      NotificationChannels.kt  the two download channels
+      DownloadNotificationController.kt  pure snapshot-to-event state machine
+      DownloadNotifier.kt      builds and posts the notifications
+      DownloadForegroundService.kt  dataSync service, runs only while downloading
+      DownloadActionReceiver.kt  pause/cancel from notifications
+      BootReceiver.kt          restart: tells the user downloads are paused
+      InterruptedDownloadFinder.kt  pure scan for interrupted downloads
+      MediaStorePublisher.kt   public Downloads (MediaStore 29+, legacy dir 26-28)
+      SafPublisher.kt          user-picked folder via the Storage Access Framework
+      DownloadDestination.kt   pure location resolution + saved-location label
+      BatteryOptimization.kt   battery-optimization state, settings intent, OEM notes
   overlay/
     FloatingOverlayService.kt   (Phase 2: service lifecycle, foreground notification)
     FloatingButtonController.kt (Phase 2: button view, drag, snap, tap)
@@ -140,10 +151,28 @@ Phase 6 implementation notes (see TECHNICAL_DECISIONS.md section 19):
 - Settings are real: simultaneous downloads apply to the queue live,
   Wi-Fi only gates the engine before a download starts, per-app
   detection is filtered in the hub, clear history deletes history
-  records. The public Downloads location and the notification choices
-  are stored but not yet effective; both screens say so.
+  records.
 - Bottom navigation is Dashboard / Downloads / Settings, text-only
   (no icon dependency).
+
+Phase 7 implementation notes (see TECHNICAL_DECISIONS.md section 20):
+
+- The public Downloads location and the notification choices are now
+  effective, not just stored. Completed files are published to the
+  chosen location (MediaStore on Android 10+, the legacy public
+  folder on Android 8-9 with the storage permission, or a
+  user-picked SAF folder), and the details screen says where each
+  finished file ended up. A publish that fails keeps the file in the
+  app-private folder instead of losing it.
+- Notifications are decided by a pure controller in the application,
+  which collects the engine's task list: progress (throttled),
+  completed, failed, and dismissals. The choices gate what is
+  posted; the foreground service still shows a minimal notification
+  while a download runs, because Android requires one.
+- Battery: Settings shows whether the system lets the app ignore
+  battery optimizations, links to the system battery settings, and
+  notes the manufacturers known to stop background apps. The app
+  does not request the exemption itself.
 
 Rules:
 
@@ -198,7 +227,7 @@ Two download paths, chosen by the task:
 
 Resume validation, before resuming a partial file: server must support Range, resource identity must match by ETag where the server sends one, and the stored size must be less than the total size. If any check fails, restart from the beginning instead of corrupting the file. Resume is sent as `Range` plus `If-Range` (ETag); a server that ignores the range and answers 200 restarts the file.
 
-Phase 4 deviation from the original plan: storage is the app-private files directory, not the public Downloads collection through MediaStore. MediaStore and the user-chosen download folder arrive in Phase 7 with the download-location setting. The app-private directory needs no storage permission, so v0.4.0 asks for nothing new, and completed files are still shareable from the app. Filenames are sanitized: no path separators, no traversal, no control characters, and a unique suffix on collision. Partial files use a `.partial` suffix and are only renamed on verified completion. Interrupted downloads keep their partial file plus a `.meta` sidecar, and are recovered as PAUSED on the next launch.
+Phase 4 deviation from the original plan: storage was the app-private files directory, not the public Downloads collection through MediaStore. Phase 7 closed that deviation: a finished file is published to the user's chosen location (MediaStore on Android 10+, the legacy public folder on Android 8-9 with the storage permission, or a user-picked SAF folder), and the app-private copy is deleted once the publish succeeds. A failed publish keeps the app-private file. The publish is a copy after completion, not a stream into the destination — one extra I/O pass, chosen for safety over cleverness (see TECHNICAL_DECISIONS.md section 20). Filenames are sanitized: no path separators, no traversal, no control characters, and a unique suffix on collision. Partial files use a `.partial` suffix and are only renamed on verified completion. Interrupted downloads keep their partial file plus a `.meta` sidecar, and are recovered as PAUSED on the next launch.
 
 State is kept in a small DataStore JSON history store (100 records, corrupt entries skipped). Room was not needed: history is a single append-mostly list with no queries beyond "latest first". See TECHNICAL_DECISIONS.md section 17.
 
@@ -216,7 +245,36 @@ Onboarding explains, in order, what the app does, how the overlay works, what no
   `startForeground()` at once, and is `START_STICKY` so the button comes
   back after a system kill. Swiping the app away does not stop it; the
   user turns it off from Home or the notification.
-- Download progress uses a notification channel for downloads. A foreground service of type `dataSync` runs only while a download is active, calls `startForeground()` within 10 seconds, and stops when the queue is empty. Phase 4 deviation: the `dataSync` service is not built yet. In v0.4.0 downloads run on the application coroutine scope while the app is in the foreground; the service and its progress notification arrive in Phase 7. A download started from Home therefore pauses if the system kills the app process, and resumes from its partial file on the next launch.
+- Download progress uses two notification channels for downloads
+  (Phase 7): `droiddm_download_progress` (low importance) for live
+  progress and the foreground-service notification, and
+  `droiddm_downloads` (default importance) for finished downloads,
+  failures, and the "downloads paused after restart" message. A pure
+  controller (`DownloadNotificationController`) turns engine task
+  snapshots into notification events; the application posts them.
+  The user's three notification choices gate what is posted. Turning
+  progress off shows a minimal foreground notification instead of
+  live progress — Android requires *some* notification while a
+  foreground service runs.
+- A foreground service of type `dataSync` runs only while a download
+  is active (Phase 7). The application starts it when a task starts
+  downloading; the service calls `startForeground()` at once in
+  `onStartCommand` and stops itself when nothing is downloading any
+  more. A queued task alone does not hold it up. It is `START_STICKY`:
+  after a system kill it comes back, re-reads the task list, and
+  stops itself again when there is nothing to download. Starting it
+  from the background is restricted on Android 12+, so the
+  application catches the failure and the download keeps running in
+  the app process, as it did before Phase 7.
+- After a device restart, `BootReceiver` tells the user that
+  downloads were interrupted and are waiting paused (Phase 7). It
+  does not start a service or resume anything: the engine re-queues
+  the interrupted downloads as paused the next time the app runs,
+  and resuming is the user's tap.
+- Battery optimization: the app does not request the exemption
+  itself (Phase 7). Settings shows the current state, links to the
+  system battery settings, and notes the manufacturers known to stop
+  background apps.
 - Android 15 caps `dataSync` foreground services at 6 hours per 24 hour window. Long downloads must be able to resume through the queue instead of holding a service open forever.
 - Android 15 also narrows the overlay background-start exemption: an app holding `SYSTEM_ALERT_WINDOW` may start a foreground service from the background only while it has a visible overlay window. The overlay is therefore shown before starting the service from the background, never after.
 - No foreground service runs just to keep detection alive. Detection is event driven through the notification listener.

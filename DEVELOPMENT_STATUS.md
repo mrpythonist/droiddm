@@ -8,7 +8,7 @@ Minimum Android: Android 8.0 (API 26)
 Target APK Size: ≤ 10 MB per ABI (optimization target)
 Release Target: v1.0.0
 
-Status: Phase 6 COMPLETE 2026-12-01 (23/23 items; build-and-verify only, NOT pushed — awaiting Aqib's go-ahead). Phases 0-5 pushed (head b025af74). Gradle release build WORKS. Release APK 1,853,536 bytes (1.77 MiB), 210/210 unit tests pass via Gradle. Live on-phone run still unverified (Aqib-only). Phases 7-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
+Status: Phase 7 COMPLETE 2026-12-01 (12/20 items; 8 device-only items unchecked; build-and-verify only, NOT pushed — awaiting Aqib's go-ahead). Phases 0-6 pushed (head e6339d14). Gradle release build WORKS. Release APK 1,883,192 bytes (1.80 MiB), 250/250 unit tests pass via Gradle. Live on-phone run still unverified (Aqib-only). Phases 8-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
 Repo: mrpythonist/droiddm (empty at start).
 
 ---
@@ -367,16 +367,16 @@ after v0.5.0 is pushed.
 
 ## Phase 7 – Android System Integration (v0.7.0)
 
-- [ ] Implement notification channels
-- [ ] Implement download progress notifications
-- [ ] Implement appropriate foreground service behavior
-- [ ] Handle notification permissions
-- [ ] Handle background execution restrictions
-- [ ] Handle service termination and recovery
-- [ ] Handle device restart where appropriate
-- [ ] Implement MediaStore integration
-- [ ] Implement Storage Access Framework support where needed
-- [ ] Handle battery optimization guidance
+- [x] Implement notification channels
+- [x] Implement download progress notifications
+- [x] Implement appropriate foreground service behavior
+- [x] Handle notification permissions
+- [x] Handle background execution restrictions
+- [x] Handle service termination and recovery
+- [x] Handle device restart where appropriate
+- [x] Implement MediaStore integration
+- [x] Implement Storage Access Framework support where needed
+- [x] Handle battery optimization guidance
 - [ ] Test manufacturer-specific battery restrictions
 - [ ] Test Android 8 compatibility
 - [ ] Test Android 10 compatibility
@@ -385,8 +385,8 @@ after v0.5.0 is pushed.
 - [ ] Test Android 14 compatibility
 - [ ] Test Android 15 compatibility
 - [ ] Test Android 16 and later compatibility
-- [ ] Verify foreground service requirements
-- [ ] Verify latest Android platform restrictions
+- [x] Verify foreground service requirements
+- [x] Verify latest Android platform restrictions
 
 ## Phase 8 – Security & Privacy (v0.8.0)
 
@@ -582,3 +582,13 @@ After each phase, report:
 - Two compile errors on the way, both real: `stringResource` inside a `.semantics {}` block is not a composable context (DownloadRow, DownloadDetailsScreen); the description string is now computed in the composable body first. Two warnings cleaned up: unnecessary `!!` in the shared row, deprecated `TabRow` replaced with `PrimaryTabRow`.
 - Also fixed: stale OkHttp 5.5.1 comments in gradle/libs.versions.toml and app/build.gradle.kts (the build uses 4.12.0); the pre-existing `!!` warning in HomeScreen is gone with the rewrite.
 - Unverified live (no device on this VM): how the screens look and feel on a phone — layout, touch targets, bottom navigation, tab switching, settings toggles, and the rebuilt panel. The Phase 5 on-phone test sheet now tests screens that changed here; a fresh sheet is needed for v0.6.0. Next: Phase 7 v0.7.0, after v0.6.0 is pushed.
+
+### 2026-12-01 — Phase 7 v0.7.0 COMPLETE (12/20; 8 device-only items unchecked)
+
+- Implemented (started early at Aqib's request, same push-gated rules as the daily run): `core/system/` — PlatformCapabilities (pure API-level gates), DownloadNotificationChannels (two channels: progress low, downloads default; choices gate posting, not existence), DownloadNotificationController (pure snapshot-to-event machine: progress throttled at 1 s/64 KiB, completed/failed once, dismiss on cancel/pause/vanish), DownloadNotifier (per-task ids, Pause/Cancel actions, foreground notification with minimal text when progress is off), DownloadForegroundService (dataSync, START_STICKY, runs only while a download is downloading, stops itself when idle), DownloadActionReceiver (pause/cancel broadcasts), BootReceiver + InterruptedDownloadFinder (post-restart summary notification only; never starts a service or resumes), MediaStorePublisher (MediaStore.Downloads with IS_PENDING on API 29+, legacy public folder on API 26-28 with WRITE_EXTERNAL_STORAGE maxSdkVersion 28), SafPublisher (user-picked folder, persisted URI permission), DownloadDestinationResolver (pure fallback matrix), BatteryOptimization (state + system settings intent + manufacturer guidance; no exemption request).
+- Engine integration: CompletedFilePublisher hook — a finished file is published to the chosen location after verification, the app-private copy is deleted on success and kept on failure; history records and tasks carry the published Uri (publicUri, codec-tolerant), and the details screen says where each finished file ended up. Application collects tasks + notification prefs (controller dispatch, FGS start/stop with try/catch for the Android 12+ background-start restriction), ensures channels on pref change, and applies the location choice as the publisher.
+- Settings: public Downloads and a chosen folder are now real options (SAF picker with persisted permission), the storage-permission note on Android 8-9, a Battery section (state, system settings link, manufacturer note), and the corrected notifications note. Permissions screen gains a storage row on Android 8-9 only. New COMPATIBILITY.md with the version matrix, FGS requirements, storage per version, and the manufacturer battery table.
+- Build: `./gradlew assembleRelease testDebugUnitTest` — BUILD SUCCESSFUL in 13m 28s. **250/250 unit tests pass** (40 new Phase 7: PlatformCapabilitiesTest 6, NotificationChannelPlanTest 3, DownloadNotificationControllerTest 11, DownloadDestinationTest 8, BatteryGuidanceTest 3, InterruptedDownloadFinderTest 5, DownloadHistoryCodecTest +2 publicUri, PermissionStateTest +2 storage; 210 carried over, 0 failures). Release APK **1,883,192 bytes (1.80 MiB)**, versionCode 7, versionName 0.7.0, compileSdk/targetSdk 36, minSdk 26, debug-signed, aapt2-verified. R8 ran (50,425 removed entries), resource shrinking ran. APK up 29,656 bytes from v0.6.0; still well under the 10 MB target.
+- Verified statically: merged manifest shows DownloadForegroundService (dataSync, exported=false), DownloadActionReceiver (exported=false), BootReceiver (exported=true, BOOT_COMPLETED), FOREGROUND_SERVICE_DATA_SYNC, RECEIVE_BOOT_COMPLETED, WRITE_EXTERNAL_STORAGE maxSdkVersion 28; R8 mapping confirms all 14 system classes survived; resources.txt confirms the new notification/location/battery strings kept. Final compile is warning-free.
+- The build waited twice on loopback permission approvals (Gradle daemon, then the test worker); both were approved and the build ran through. kotlinc printed "Failed connecting to the daemon in 4 retries" during compiles; the build fell back and succeeded (same as Phases 1-6).
+- UNCHECKED (8, all need a real device or emulator — no device/emulator on this VM): manufacturer-specific battery restrictions; Android 8, 10, 12, 13, 14, 15, and 16 compatibility. Aqib-only. The version gates are unit-tested and the merged manifest is verified, but live behaviour on those versions is not. Also unverified live: background download survival, notifications appearing, pause/cancel from a notification, the post-restart notification, files in the public Downloads folder or a picked folder, and the storage-permission flow on Android 8-9. Next: Phase 8 v0.8.0, after v0.7.0 is pushed.

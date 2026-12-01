@@ -96,10 +96,10 @@ class AppPreferences(private val context: Context) {
     }
 
     /**
-     * Where completed files go. Only [DownloadLocation.APP_PRIVATE] is
-     * effective in this version; the public Downloads folder arrives
-     * in Phase 7, and the Settings screen says so instead of letting
-     * the user pick a location that does nothing.
+     * Where completed files go. PUBLIC_DOWNLOADS is real since
+     * Phase 7 (MediaStore on Android 10+, the legacy public folder
+     * on Android 8-9 with the storage permission); CUSTOM_FOLDER is
+     * a folder the user picked with the Storage Access Framework.
      */
     val downloadLocation: Flow<DownloadLocation> = context.dataStore.data
         .map { preferences ->
@@ -109,6 +109,26 @@ class AppPreferences(private val context: Context) {
     suspend fun setDownloadLocation(location: DownloadLocation) {
         context.dataStore.edit { preferences ->
             preferences[Keys.DOWNLOAD_LOCATION] = location.name
+        }
+    }
+
+    /**
+     * The user's picked folder, as a Uri string, for
+     * [DownloadLocation.CUSTOM_FOLDER]. Null when none was picked.
+     * The app keeps a persisted URI permission for it (taken in
+     * Settings when the folder is picked); the engine checks the
+     * permission is still held before writing there.
+     */
+    val customFolderUri: Flow<String?> = context.dataStore.data
+        .map { preferences -> preferences[Keys.CUSTOM_FOLDER_URI] }
+
+    suspend fun setCustomFolderUri(uri: String?) {
+        context.dataStore.edit { preferences ->
+            if (uri == null) {
+                preferences.remove(Keys.CUSTOM_FOLDER_URI)
+            } else {
+                preferences[Keys.CUSTOM_FOLDER_URI] = uri
+            }
         }
     }
 
@@ -139,9 +159,12 @@ class AppPreferences(private val context: Context) {
     }
 
     /**
-     * Notification choices. The channels and the notifications
-     * themselves arrive in Phase 7; these are stored now and applied
-     * then, and the Settings screen says so.
+     * Notification choices. Phase 7 applies them: the channels are
+     * created on launch, and the notification controller posts only
+     * the kinds the user left on. The foreground service still shows
+     * a minimal notification while a download runs, because Android
+     * requires one — turning progress off removes the live progress,
+     * not the notification itself.
      */
     val notifyDownloadComplete: Flow<Boolean> = context.dataStore.data
         .map { preferences -> preferences[Keys.NOTIFY_COMPLETE] ?: true }
@@ -151,6 +174,20 @@ class AppPreferences(private val context: Context) {
 
     val notifyDownloadProgress: Flow<Boolean> = context.dataStore.data
         .map { preferences -> preferences[Keys.NOTIFY_PROGRESS] ?: true }
+
+    /** The three notification choices as one value, for the notifier. */
+    val notificationPrefs: Flow<com.mrpythonist.droiddm.core.system.NotificationPrefs> =
+        kotlinx.coroutines.flow.combine(
+            notifyDownloadProgress,
+            notifyDownloadComplete,
+            notifyDownloadFailed,
+        ) { progress, complete, failed ->
+            com.mrpythonist.droiddm.core.system.NotificationPrefs(
+                progress = progress,
+                complete = complete,
+                failed = failed,
+            )
+        }
 
     suspend fun setNotifyDownloadComplete(enabled: Boolean) {
         context.dataStore.edit { preferences ->
@@ -179,6 +216,7 @@ class AppPreferences(private val context: Context) {
         val WIFI_ONLY_DOWNLOADS = booleanPreferencesKey("wifi_only_downloads")
         val DOWNLOAD_LOCATION = stringPreferencesKey("download_location")
         val DETECTION_ENABLED_APPS = stringPreferencesKey("detection_enabled_apps")
+        val CUSTOM_FOLDER_URI = stringPreferencesKey("custom_folder_uri")
         val NOTIFY_COMPLETE = booleanPreferencesKey("notify_download_complete")
         val NOTIFY_FAILED = booleanPreferencesKey("notify_download_failed")
         val NOTIFY_PROGRESS = booleanPreferencesKey("notify_download_progress")

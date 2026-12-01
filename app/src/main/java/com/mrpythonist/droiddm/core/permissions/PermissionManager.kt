@@ -32,10 +32,24 @@ object PermissionManager {
         notificationsGranted = isNotificationsGranted(context),
         notificationListenerEnabled = isNotificationListenerEnabled(context),
         accessibilityEnabled = isAccessibilityServiceEnabled(context),
+        storageGranted = isWriteExternalStorageGranted(context),
     )
 
     fun isOverlayGranted(context: Context): Boolean =
         Settings.canDrawOverlays(context)
+
+    /**
+     * True when the app may write to the legacy public Downloads
+     * folder (Android 8-9 only). Android 10+ uses MediaStore, which
+     * needs no storage permission, so this is always true there.
+     */
+    fun isWriteExternalStorageGranted(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) return true
+        return ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.WRITE_EXTERNAL_STORAGE,
+        ) == PackageManager.PERMISSION_GRANTED
+    }
 
     fun isNotificationsGranted(context: Context): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
@@ -83,4 +97,11 @@ object PermissionManager {
     /** Opens Settings > Accessibility, where the optional service lives. */
     fun accessibilitySettingsIntent(): Intent =
         Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+
+    /** Opens the app's own page in system Settings, where the storage permission is granted. */
+    fun appDetailsSettingsIntent(context: Context): Intent =
+        Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            android.net.Uri.parse("package:${context.packageName}"),
+        )
 }

@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.semantics
 import com.mrpythonist.droiddm.DroidDMApplication
 import com.mrpythonist.droiddm.R
 import com.mrpythonist.droiddm.core.download.DownloadState
+import com.mrpythonist.droiddm.core.system.DownloadDestinationResolver
+import com.mrpythonist.droiddm.core.system.SavedLocation
 import com.mrpythonist.droiddm.ui.components.EmptyState
 import com.mrpythonist.droiddm.ui.format.formatBytes
 import com.mrpythonist.droiddm.ui.format.formatEta
@@ -157,6 +159,12 @@ fun DownloadDetailsScreen(
                         value = found.sha256!!,
                     )
                 }
+                if (found.state == DownloadState.COMPLETED) {
+                    DetailRow(
+                        label = stringResource(R.string.details_saved_in),
+                        value = stringResource(savedLocationText(found.publicUri)),
+                    )
+                }
                 if (found.finishedAtMs != null) {
                     DetailRow(
                         label = stringResource(R.string.details_finished),
@@ -229,6 +237,13 @@ private fun stateText(state: DownloadState, errorMessage: String?): String =
         DownloadState.FAILED -> errorMessage ?: stringResource(R.string.download_state_failed)
         DownloadState.CANCELLED -> stringResource(R.string.download_state_cancelled)
         DownloadState.HANDED_OFF -> stringResource(R.string.download_state_handed_off)
+    }
+
+private fun savedLocationText(publicUri: String?): Int =
+    when (DownloadDestinationResolver.savedLocationFor(publicUri)) {
+        SavedLocation.APP_PRIVATE -> R.string.details_saved_private
+        SavedLocation.PUBLIC_DOWNLOADS -> R.string.details_saved_public
+        SavedLocation.CUSTOM_FOLDER -> R.string.details_saved_custom
     }
 
 @Composable

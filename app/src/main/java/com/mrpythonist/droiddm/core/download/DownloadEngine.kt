@@ -23,6 +23,18 @@ import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 /**
+ * Publishes a finished file outside the app-private folder (Phase 7).
+ *
+ * Implemented by the system layer ([com.mrpythonist.droiddm.core.system]
+ * publishers for MediaStore and SAF). Returns the Uri of the published
+ * file, or null when it could not be published — the engine then keeps
+ * the app-private file, so a failed publish never loses a download.
+ */
+fun interface CompletedFilePublisher {
+    suspend fun publish(task: DownloadTask, file: File): String?
+}
+
+/**
  * The download engine (Phase 4).
  *
  * Owns the queue, the workers, and the task list the UI reads. One
@@ -54,6 +66,12 @@ import java.util.concurrent.atomic.AtomicReference
  * application (Wi-Fi-only + the live network) and is checked before
  * any download starts. A closed gate leaves downloads QUEUED, and
  * [onConnectivityChanged] re-checks them when the network changes.
+ *
+ * Phase 7: a [CompletedFilePublisher] (MediaStore or SAF) publishes
+ * a finished file to the user's chosen location, and the download
+ * foreground service keeps the engine alive while a download runs.
+ * With no publisher set, files stay in the app-private folder, as
+ * before.
  */
 class DownloadEngine(
     private val context: Context,
@@ -82,7 +100,20 @@ class DownloadEngine(
         .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     /** App-private downloads directory; no storage permission needed. */
-    val downloadsDir: File = File(context.filesDir, "downloads").apply { mkdirs() }
+    val downloadsDir: File = downloadsDirFor(context)
+
+    /** Publishes finished files outside the app-private folder, or null to keep them there (Phase 7). */
+    @Volatile
+    private var completedFilePublisher: CompletedFilePublisher? = null
+
+    /**
+     * Sets where finished files go (Phase 7). Null means the
+     * app-private folder, as before. Applied to the next download
+     * that finishes; one already finishing keeps its publisher.
+     */
+    fun setCompletedFilePublisher(publisher: CompletedFilePublisher?) {
+        completedFilePublisher = publisher
+    }
 
     init {
         scope.launch { recoverInterrupted() }
@@ -488,9 +519,19 @@ class DownloadEngine(
             etaMs = null,
             finishedAtMs = clock(),
         )
-        queue.update(done)
+        // Phase 7: publish the finished file to the user's chosen
+        // location. The published copy is the file now, so the
+        // app-private one is deleted; a failed publish keeps it.
+        val publicUri = completedFilePublisher?.publish(done, destination)
+        val saved = if (publicUri != null) {
+            destination.delete()
+            done.copy(publicUri = publicUri)
+        } else {
+            done
+        }
+        queue.update(saved)
         publish()
-        recordHistory(done)
+        recordHistory(saved, publicUri)
         pump()
     }
 
@@ -526,7 +567,7 @@ class DownloadEngine(
         pump()
     }
 
-    private fun recordHistory(task: DownloadTask) {
+    private fun recordHistory(task: DownloadTask, publicUri: String? = null) {
         val record = DownloadHistoryRecord(
             id = task.id,
             url = task.url,
@@ -537,6 +578,7 @@ class DownloadEngine(
             errorMessage = task.error?.message,
             sha256 = task.sha256,
             finishedAtMs = task.finishedAtMs ?: clock(),
+            publicUri = publicUri,
         )
         scope.launch { historyStore.add(record) }
     }
@@ -602,6 +644,10 @@ class DownloadEngine(
     }
 
     companion object {
+        /** The engine's downloads directory, shared with the boot receiver. */
+        fun downloadsDirFor(context: Context): File =
+            File(context.filesDir, "downloads").apply { mkdirs() }
+
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)

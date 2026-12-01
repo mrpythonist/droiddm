@@ -34,6 +34,12 @@ data class DownloadTask(
     val etag: String? = null,
     /** SHA-256 of the completed file, when the download finished cleanly. */
     val sha256: String? = null,
+    /**
+     * Where the finished file lives outside the app-private folder
+     * (Phase 7): the MediaStore or SAF Uri it was published to, or
+     * null when it stayed app-private.
+     */
+    val publicUri: String? = null,
     /** Most recent bytes-per-second while downloading, or null. */
     val speedBytesPerSec: Long? = null,
     /** Estimated milliseconds left while downloading, or null. */

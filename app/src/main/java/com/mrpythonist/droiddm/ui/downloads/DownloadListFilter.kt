@@ -27,6 +27,12 @@ sealed interface DownloadDetails {
     val errorMessage: String?
     val sha256: String?
     val finishedAtMs: Long?
+    /**
+     * Where the finished file lives outside the app-private folder
+     * (Phase 7): the MediaStore or SAF Uri it was published to, or
+     * null when it stayed app-private or is not finished yet.
+     */
+    val publicUri: String?
 
     data class Live(val task: DownloadTask) : DownloadDetails {
         override val id: String get() = task.id
@@ -38,6 +44,7 @@ sealed interface DownloadDetails {
         override val errorMessage: String? get() = task.error?.message
         override val sha256: String? get() = task.sha256
         override val finishedAtMs: Long? get() = task.finishedAtMs
+        override val publicUri: String? get() = task.publicUri
     }
 
     data class FromHistory(val record: DownloadHistoryRecord) : DownloadDetails {
@@ -50,6 +57,7 @@ sealed interface DownloadDetails {
         override val errorMessage: String? get() = record.errorMessage
         override val sha256: String? get() = record.sha256
         override val finishedAtMs: Long? get() = record.finishedAtMs
+        override val publicUri: String? get() = record.publicUri
     }
 }
 

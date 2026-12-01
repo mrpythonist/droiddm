@@ -14,12 +14,18 @@ package com.mrpythonist.droiddm.core.permissions
  * - [accessibilityEnabled]: the narrow, optional accessibility service
  *   (Phase 3). Off by default, never required: it only adds playback
  *   hints for apps with no usable media session.
+ * - [storageGranted]: WRITE_EXTERNAL_STORAGE (Android 8-9 only).
+ *   Needed for the public Downloads folder on those versions, where
+ *   MediaStore.Downloads does not exist. Always true on Android 10+.
+ *   Not part of [allGranted]: the app works without it, it only
+ *   limits where files can go.
  */
 data class PermissionState(
     val overlayGranted: Boolean,
     val notificationsGranted: Boolean,
     val notificationListenerEnabled: Boolean,
     val accessibilityEnabled: Boolean = false,
+    val storageGranted: Boolean = true,
 ) {
     /** The product cannot work at all without the overlay permission. */
     val canShowFloatingButton: Boolean get() = overlayGranted

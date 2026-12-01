@@ -85,6 +85,20 @@
     <string name="overlay_notification_text">Tap to open DroidDM, or turn the button off.</string>
     <string name="overlay_notification_turn_off">Turn off</string>
 
+    <!-- Download notifications (Phase 7) -->
+    <string name="download_channel_progress">Download progress</string>
+    <string name="download_channel_progress_desc">Live progress while a file downloads, and the notification that keeps a background download running.</string>
+    <string name="download_channel_downloads">Downloads</string>
+    <string name="download_channel_downloads_desc">Finished downloads, failures, and downloads paused by a restart.</string>
+    <string name="download_notify_progress_text">%1$d%% downloaded</string>
+    <string name="download_notify_progress_unknown">Downloading…</string>
+    <string name="download_notify_running_title">DroidDM is downloading</string>
+    <string name="download_notify_running_text">A download is running in the background.</string>
+    <string name="download_notify_complete_title">Download complete</string>
+    <string name="download_notify_failed_title">Download failed</string>
+    <string name="download_notify_boot_title">Downloads paused after restart</string>
+    <string name="download_notify_boot_text">%1$d download(s) were interrupted by the restart. Open DroidDM to resume.</string>
+
     <!-- Permissions -->
     <string name="permissions_title">Permissions</string>
     <string name="permissions_intro">DroidDM needs these to work. Each one is granted by you, and each can be taken away again in Settings at any time.</string>
@@ -97,6 +111,8 @@
     <string name="accessibility_service_description">DroidDM notices when a supported app starts showing media, so the floating button can react. It does not read screen content.</string>
     <string name="perm_notifications_title">Notifications</string>
     <string name="perm_notifications_body">Shows download progress and completion. On Android 13 and later this is a runtime permission.</string>
+    <string name="perm_storage_title">Storage (Android 8–9 only)</string>
+    <string name="perm_storage_body">Lets finished files go to the public Downloads folder on Android 8 and 9. Android 10 and later use MediaStore and do not need it.</string>
     <string name="perm_granted">Granted</string>
     <string name="perm_not_granted">Not granted</string>
     <string name="perm_open_settings">Open Settings</string>
@@ -129,7 +145,7 @@
     <string name="downloads_empty_paused_title">No paused downloads</string>
     <string name="downloads_empty_paused_body">Downloads you pause appear here, with their partial file kept so they can resume.</string>
     <string name="downloads_empty_completed_title">No completed downloads yet</string>
-    <string name="downloads_empty_completed_body">Finished downloads appear here. Files are stored in the app-private folder in this version.</string>
+    <string name="downloads_empty_completed_body">Finished downloads appear here. Files are stored where you chose in Settings.</string>
     <string name="downloads_empty_failed_title">No failed downloads</string>
     <string name="downloads_empty_failed_body">Downloads that fail appear here with the reason, and a retry when one makes sense.</string>
     <string name="download_progress_description">%1$s, %2$d percent downloaded</string>
@@ -142,6 +158,10 @@
     <string name="details_error">Error</string>
     <string name="details_sha256">SHA-256</string>
     <string name="details_finished">Finished</string>
+    <string name="details_saved_in">Saved in</string>
+    <string name="details_saved_private">Inside DroidDM (app folder)</string>
+    <string name="details_saved_public">Public Downloads folder</string>
+    <string name="details_saved_custom">Chosen folder</string>
     <string name="details_back">Back to downloads</string>
     <string name="details_not_found_title">Download not found</string>
     <string name="details_not_found_body">This download is no longer in the list or in history. It may have been dismissed.</string>
@@ -171,9 +191,15 @@
     <string name="settings_location_private">Inside DroidDM (app folder)</string>
     <string name="settings_location_private_body">Files are stored in the app-private folder. No storage permission needed.</string>
     <string name="settings_location_public">Public Downloads folder</string>
-    <string name="settings_location_public_body">Available in Phase 7, with the download-location setting.</string>
+    <string name="settings_location_public_body">Completed files are copied to the public Downloads folder. On Android 8–9 this needs the storage permission.</string>
+    <string name="settings_location_custom">A folder you choose</string>
+    <string name="settings_location_custom_body">Completed files are copied to a folder you pick. DroidDM keeps permission to write there.</string>
+    <string name="settings_location_choose_folder">Choose folder</string>
+    <string name="settings_location_folder_chosen">Chosen folder: %1$s</string>
+    <string name="settings_location_folder_none">No folder chosen yet. Tap “Choose folder” to pick one.</string>
+    <string name="settings_location_storage_note">Public Downloads needs the storage permission on this Android version. Grant it in Permissions, or pick the app folder instead.</string>
     <string name="settings_notifications_title">Notifications</string>
-    <string name="settings_notifications_note">Download notifications arrive with Phase 7. These choices are saved now and will apply then.</string>
+    <string name="settings_notifications_note">While a download runs in the background, Android requires a notification. Turning progress off shows a minimal one instead of live progress.</string>
     <string name="settings_notify_complete">Download complete</string>
     <string name="settings_notify_complete_body">Notify when a download finishes.</string>
     <string name="settings_notify_complete_description">Notify when a download completes</string>
@@ -183,6 +209,13 @@
     <string name="settings_notify_progress">Download progress</string>
     <string name="settings_notify_progress_body">Show a notification with live progress while downloading.</string>
     <string name="settings_notify_progress_description">Show download progress notifications</string>
+    <!-- Battery (Phase 7) -->
+    <string name="settings_battery_title">Battery</string>
+    <string name="settings_battery_on">DroidDM is allowed to ignore battery optimizations. Background downloads should keep running.</string>
+    <string name="settings_battery_off">Battery optimization is on for DroidDM. Android or your phone maker may stop a background download to save battery.</string>
+    <string name="settings_battery_body">DroidDM does not ask to be exempt itself. If downloads stop in the background, open the system battery settings below and allow it.</string>
+    <string name="settings_battery_open">Open battery settings</string>
+
     <string name="settings_privacy_title">Privacy</string>
     <string name="settings_privacy_body">No account, no analytics, nothing leaves this device. History lives only on this phone.</string>
     <string name="settings_clear_history">Clear download history</string>

@@ -27,7 +27,7 @@ DroidDM does not record your screen, read private messages, collect browsing his
 - Android 8.0 (API 26) or later.
 - Overlay permission ("Display over other apps"), granted by you in Settings.
 - Notification access, if you want playback detection. This is how Android lets a third-party app read active media sessions. Without it, DroidDM can still download URLs you paste or share, but it cannot detect playback in other apps.
-- Storage: v0.4.0 saves downloads in the app-private files directory and asks for no storage permission. The public Downloads folder and a user-chosen folder arrive in Phase 7.
+- Storage: completed files go where you choose in Settings — the public Downloads folder (MediaStore on Android 10+, the legacy folder on Android 8–9 with the storage permission) or a folder you pick. The app-private folder is the default and needs no permission.
 
 ## Permissions, in plain language
 
@@ -38,17 +38,12 @@ DroidDM does not record your screen, read private messages, collect browsing his
 | Notifications (Android 13+) | To show download progress and completion. |
 | Internet | To download the files you ask for. |
 | Foreground service (data sync) | To keep an active download running while you use another app. |
+| Storage (Android 8–9 only) | To save finished files to the public Downloads folder on Android 8 and 9. Android 10 and later use MediaStore and do not need it. |
 | Accessibility (optional, off by default) | Only as a fallback for playback detection where the media session route is not enough. See TECHNICAL_DECISIONS.md. It is not required for downloads. |
 
 ## Status
 
-Phase 4, Download Engine (v0.4.0), is implemented and pushed. DroidDM
-detects what is playing through media sessions, shows it live on Home,
-turns the floating button's icon green while playback is detected, and
-downloads direct files. Tapping the floating button opens the download
-panel, which checks a typed or shared link before offering a download.
-See DEVELOPMENT_STATUS.md for the full checklist, and
-DEVELOPMENT_ROADMAP.md for the phase plan.
+Phase 7, Android System Integration (v0.7.0), is implemented and built (not yet pushed). DroidDM detects what is playing through media sessions, shows it live on Home, turns the floating button's icon green while playback is detected, downloads direct files, and now keeps a download running in the background with a dataSync foreground service and progress notifications. Completed files go to the location you choose in Settings. See DEVELOPMENT_STATUS.md for the full checklist, and DEVELOPMENT_ROADMAP.md for the phase plan.
 
 Current phase work:
 
@@ -81,6 +76,15 @@ Current phase work:
   the real detection snapshot. 210/210 unit tests pass, release APK
   1,853,536 bytes (1.77 MiB). How it looks and feels on a phone is
   unverified and needs a phone.
+- Phase 7 v0.7.0: Android system integration. Built, not yet pushed.
+  A dataSync foreground service keeps downloads running in the
+  background, with progress, completion, and failure notifications
+  (and Pause/Cancel actions) on two new channels; completed files go
+  to the public Downloads folder or a folder you pick; a restart
+  tells you which downloads are waiting paused; Settings shows
+  battery-optimization state and guidance. 250/250 unit tests pass,
+  release APK 1,883,192 bytes (1.80 MiB). The per-version and
+  per-manufacturer tests need real devices and stay unchecked.
 
 ## Supported apps (detection)
 

@@ -77,4 +77,26 @@ class PermissionStateTest {
             state.missing(),
         )
     }
+
+    @Test
+    fun `storage is granted by default, for Android 10 and later`() {
+        val state = PermissionState(
+            overlayGranted = true,
+            notificationsGranted = true,
+            notificationListenerEnabled = true,
+        )
+        assertTrue(state.storageGranted)
+    }
+
+    @Test
+    fun `storage does not affect the core permission set`() {
+        val state = PermissionState(
+            overlayGranted = true,
+            notificationsGranted = true,
+            notificationListenerEnabled = true,
+            storageGranted = false,
+        )
+        assertTrue(state.allGranted)
+        assertTrue(state.missing().isEmpty())
+    }
 }

@@ -171,6 +171,26 @@ class DownloadHistoryCodecTest {
         val weird = record("q").copy(fileName = "my \"quoted\"\nfile.pdf")
         assertEquals(listOf(weird), DownloadHistoryCodec.decode(DownloadHistoryCodec.encode(listOf(weird))))
     }
+
+    @Test
+    fun `public Uri survives the codec`() {
+        val published = record("p").copy(
+            publicUri = "content://media/external/downloads/42",
+        )
+        assertEquals(
+            listOf(published),
+            DownloadHistoryCodec.decode(DownloadHistoryCodec.encode(listOf(published))),
+        )
+    }
+
+    @Test
+    fun `old records without a public Uri decode to null`() {
+        val json = DownloadHistoryCodec.encode(listOf(record("o")))
+            .replace(",\"publicUri\":null", "")
+        val decoded = DownloadHistoryCodec.decode(json)
+        assertEquals(listOf(record("o")), decoded)
+        assertNull(decoded.first().publicUri)
+    }
 }
 
 class DownloadMetadataCodecTest {

@@ -15,6 +15,16 @@
          service so the button survives while other apps are in front. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <!-- Download foreground service (Phase 7): keeps an active download
+         running while the user is in another app. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Tells the user after a restart that downloads are waiting, paused. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Public Downloads on Android 8-9 only (maxSdkVersion 28):
+         Android 10+ uses MediaStore, which needs no permission. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
 
     <application
         android:name=".DroidDMApplication"
@@ -80,6 +90,38 @@
             <action android:name="android.service.notification.NotificationListenerService" />
         </intent-filter>
     </service>
+
+        <!-- Download foreground service (Phase 7). Type dataSync: the
+             download is a data transfer the user asked for. Not
+             exported: only this app starts it. -->
+        <service
+            android:name=".core.system.DownloadForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <!-- Notification actions for downloads (Phase 7): pause and
+             cancel from the progress notification. Not exported: only
+             this app's own PendingIntents send these. -->
+        <receiver
+            android:name=".core.system.DownloadActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.mrpythonist.droiddm.download.ACTION_PAUSE" />
+                <action android:name="com.mrpythonist.droiddm.download.ACTION_CANCEL" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Device restart (Phase 7). Exported because BOOT_COMPLETED
+             is a protected system broadcast: only the system can send
+             it. The receiver only posts a notification; it never
+             starts a service or resumes a download. -->
+        <receiver
+            android:name=".core.system.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Narrow, optional accessibility service (Phase 3). Off by
              default; the user enables it in Settings. Observes only

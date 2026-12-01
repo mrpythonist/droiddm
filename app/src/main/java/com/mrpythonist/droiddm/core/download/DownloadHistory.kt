@@ -24,6 +24,12 @@ data class DownloadHistoryRecord(
     val errorMessage: String?,
     val sha256: String?,
     val finishedAtMs: Long,
+    /**
+     * Where the finished file lives outside the app-private folder
+     * (Phase 7): the MediaStore or SAF Uri it was published to, or
+     * null when it stayed app-private. Old records decode to null.
+     */
+    val publicUri: String? = null,
 )
 
 object DownloadHistoryCodec {
@@ -42,6 +48,7 @@ object DownloadHistoryCodec {
                 MiniJson.stringField("errorMessage", record.errorMessage),
                 MiniJson.stringField("sha256", record.sha256),
                 MiniJson.longField("finishedAtMs", record.finishedAtMs),
+                MiniJson.stringField("publicUri", record.publicUri),
             )
         }
         return MiniJson.arrayOf(*items.toTypedArray())
@@ -73,6 +80,7 @@ object DownloadHistoryCodec {
                     errorMessage = map["errorMessage"],
                     sha256 = map["sha256"],
                     finishedAtMs = finishedAt,
+                    publicUri = map["publicUri"],
                 ),
             )
         }

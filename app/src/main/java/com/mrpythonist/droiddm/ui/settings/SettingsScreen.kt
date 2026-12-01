@@ -1,5 +1,10 @@
 package com.mrpythonist.droiddm.ui.settings
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,8 +55,12 @@ import com.mrpythonist.droiddm.core.overlay.OverlayPositioner
 import com.mrpythonist.droiddm.core.permissions.PermissionManager
 import com.mrpythonist.droiddm.core.settings.DownloadLocation
 import com.mrpythonist.droiddm.core.settings.SettingsValidation
+import com.mrpythonist.droiddm.core.system.BatteryOptimization
+import com.mrpythonist.droiddm.core.system.SafPublisher
 import com.mrpythonist.droiddm.ui.theme.DroidDMSpacing
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The Settings screen (Phase 6).
@@ -64,11 +74,19 @@ import kotlinx.coroutines.launch
  *   hints; the application applies the choice to the detection hub.
  * - Downloads: simultaneous downloads (1-4, applied to the queue
  *   live), Wi-Fi only (the engine's network gate), and the download
- *   location. Only the app-private folder is selectable here: the
- *   public Downloads folder arrives in Phase 7, and the screen says
- *   so instead of offering a choice that does nothing.
- * - Notifications: three choices, stored now and applied when the
- *   channels arrive in Phase 7; the screen says so.
+ *   location. Phase 7 makes the location real: the public Downloads
+ *   folder (MediaStore on Android 10+, the legacy folder on
+ *   Android 8-9 with the storage permission) and a folder the user
+ *   picks with the Storage Access Framework. A choice that cannot
+ *   be honoured falls back to the app-private folder, and the
+ *   screen says why.
+ * - Notifications: three choices, applied since Phase 7 through the
+ *   download channels. While a download runs in the background,
+ *   Android requires a notification; turning progress off shows a
+ *   minimal one instead of live progress.
+ * - Battery: whether the system lets DroidDM ignore battery
+ *   optimizations, a link to the system battery settings, and a
+ *   note for manufacturers known to stop background apps.
  * - Privacy: clear history and clear finished downloads, both real.
  *   Nothing leaves the device; there is no account and no analytics.
  *
@@ -88,11 +106,15 @@ fun SettingsScreen(
     var permissionState by remember {
         mutableStateOf(PermissionManager.collectState(context))
     }
+    var batteryIgnoring by remember {
+        mutableStateOf(BatteryOptimization.isIgnoringOptimizations(context))
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 permissionState = PermissionManager.collectState(context)
+                batteryIgnoring = BatteryOptimization.isIgnoringOptimizations(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -106,6 +128,38 @@ fun SettingsScreen(
     val maxConcurrent by appPreferences.maxConcurrentDownloads.collectAsState(initial = null)
     val wifiOnly by appPreferences.wifiOnlyDownloads.collectAsState(initial = null)
     val location by appPreferences.downloadLocation.collectAsState(initial = null)
+    val customFolderUri by appPreferences.customFolderUri.collectAsState(initial = null)
+    var customFolderName by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(customFolderUri) {
+        customFolderName = customFolderUri?.let { uri ->
+            withContext(Dispatchers.IO) {
+                SafPublisher.folderDisplayName(context, Uri.parse(uri))
+            }
+        }
+    }
+    // The folder picker: the user's pick is the permission, kept
+    // across launches with a persisted URI grant.
+    val folderPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                    )
+                } catch (_: Exception) {
+                    // The folder still works until the app restarts;
+                    // the engine falls back to the app-private folder
+                    // when the permission is gone.
+                }
+                appPreferences.setCustomFolderUri(uri.toString())
+                appPreferences.setDownloadLocation(DownloadLocation.CUSTOM_FOLDER)
+            }
+        }
+    }
     val enabledApps by appPreferences.detectionEnabledApps.collectAsState(initial = null)
     val notifyComplete by appPreferences.notifyDownloadComplete.collectAsState(initial = null)
     val notifyFailed by appPreferences.notifyDownloadFailed.collectAsState(initial = null)
@@ -339,10 +393,55 @@ fun SettingsScreen(
                 LocationOption(
                     title = stringResource(R.string.settings_location_public),
                     body = stringResource(R.string.settings_location_public_body),
-                    selected = false,
-                    enabled = false,
-                    onSelect = {},
+                    selected = currentLocation == DownloadLocation.PUBLIC_DOWNLOADS,
+                    enabled = true,
+                    onSelect = {
+                        scope.launch {
+                            appPreferences.setDownloadLocation(DownloadLocation.PUBLIC_DOWNLOADS)
+                        }
+                    },
                 )
+                if (currentLocation == DownloadLocation.PUBLIC_DOWNLOADS &&
+                    Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+                    !permissionState.storageGranted
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_location_storage_note),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    TextButton(onClick = onOpenPermissions) {
+                        Text(stringResource(R.string.home_setup_permissions))
+                    }
+                }
+                LocationOption(
+                    title = stringResource(R.string.settings_location_custom),
+                    body = stringResource(R.string.settings_location_custom_body),
+                    selected = currentLocation == DownloadLocation.CUSTOM_FOLDER,
+                    enabled = true,
+                    onSelect = { folderPicker.launch(null) },
+                )
+                if (currentLocation == DownloadLocation.CUSTOM_FOLDER) {
+                    Text(
+                        text = if (customFolderUri == null) {
+                            stringResource(R.string.settings_location_folder_none)
+                        } else {
+                            stringResource(
+                                R.string.settings_location_folder_chosen,
+                                customFolderName ?: customFolderUri!!,
+                            )
+                        },
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(DroidDMSpacing.s))
+                    OutlinedButton(
+                        onClick = { folderPicker.launch(null) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.settings_location_choose_folder))
+                    }
+                }
             }
         }
 
@@ -395,6 +494,44 @@ fun SettingsScreen(
                     },
                     description = stringResource(R.string.settings_notify_progress_description),
                 )
+            }
+        }
+
+        // Battery
+        SectionCard(title = stringResource(R.string.settings_battery_title)) {
+            Text(
+                text = stringResource(
+                    if (batteryIgnoring) {
+                        R.string.settings_battery_on
+                    } else {
+                        R.string.settings_battery_off
+                    },
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.height(DroidDMSpacing.s))
+            Text(
+                text = stringResource(R.string.settings_battery_body),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            BatteryOptimization.currentManufacturerGuidance()?.let { guidance ->
+                Spacer(modifier = Modifier.height(DroidDMSpacing.s))
+                Text(
+                    text = guidance,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(modifier = Modifier.height(DroidDMSpacing.s))
+            OutlinedButton(
+                onClick = {
+                    context.startActivity(BatteryOptimization.batterySettingsIntent())
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.settings_battery_open))
             }
         }
 

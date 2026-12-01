@@ -1,5 +1,99 @@
 # Changelog
 
+## v0.7.0 — 2026-12-01 (Phase 7: Android System Integration)
+
+Downloads now survive the background. A dataSync foreground service
+keeps an active download running while you use another app, with
+progress, completion, and failure notifications on two new channels
+(and Pause/Cancel actions in the notification). Completed files go
+to the location you choose in Settings — the public Downloads folder
+or a folder you pick — instead of only the app-private folder. A
+restart tells you which downloads are waiting paused. Settings shows
+battery-optimization state and guidance for the manufacturers known
+to stop background apps.
+
+### Added
+
+- Download foreground service (`core/system/DownloadForegroundService`):
+  type `dataSync`, started when a download starts and stopped by
+  itself when nothing is downloading. `START_STICKY`, so a system
+  kill brings it back to re-check the task list. Starting it from
+  the background is restricted on Android 12+, so the application
+  catches the failure and the download keeps running in the app
+  process, as before.
+- Download notifications (`core/system/`): two channels
+  (`droiddm_download_progress`, low importance, and
+  `droiddm_downloads`, default importance), a pure controller that
+  turns task snapshots into progress/completed/failed/dismiss
+  events, and a notifier that posts them. The three notification
+  choices from Settings gate what is posted; turning progress off
+  shows a minimal foreground notification instead of live progress,
+  because Android requires one while a service runs.
+- Notification actions: Pause and Cancel from the progress and
+  foreground-service notifications, through `DownloadActionReceiver`.
+- MediaStore publishing (`core/system/MediaStorePublisher`): finished
+  files are copied to the public Downloads folder — through
+  MediaStore on Android 10+ (inserted as pending, un-pended on
+  completion), through the legacy public folder on Android 8–9 with
+  the storage permission. A failed publish keeps the app-private
+  file. The details screen says where each finished file ended up.
+- SAF folder (`core/system/SafPublisher`): a folder the user picks in
+  Settings, kept with a persisted URI permission; no storage
+  permission needed on any version. A revoked grant falls back to
+  the app-private folder, with a reason.
+- Boot handling (`core/system/BootReceiver` + `InterruptedDownloadFinder`):
+  after a restart, one notification says how many downloads are
+  waiting paused. It never starts a service or resumes anything;
+  the engine re-queues them as paused on the next launch, and
+  resuming is the user's tap.
+- Battery guidance (`core/system/BatteryOptimization`): Settings shows
+  whether the system lets DroidDM ignore battery optimizations,
+  links to the system battery settings, and notes Samsung, Xiaomi,
+  Huawei, Oppo/Realme/OnePlus, Vivo, and Asus. The app does not
+  request the exemption itself.
+- Version gates (`core/system/PlatformCapabilities`): pure functions
+  of the API level for the notification permission (33+), the
+  foreground-service type (29+), the background service-start
+  restriction (31+), MediaStore.Downloads (29+), and the legacy
+  public folder (26–28). Unit-tested across the matrix.
+- COMPATIBILITY.md: the Android version matrix, the foreground
+  service requirements, storage behaviour per version, the
+  manufacturer battery table, and what is verified versus what
+  still needs a phone.
+- Permissions screen: a storage row on Android 8–9 only, with a
+  runtime prompt.
+
+### Changed
+
+- The download-location setting is real now: public Downloads and
+  a chosen folder both work, and the Settings screen no longer
+  calls them a future phase. A choice that cannot be honoured falls
+  back to the app-private folder, and the screen says why.
+- The notifications note in Settings now says what actually
+  happens: a minimal notification is required while a download
+  runs in the background.
+- History records carry the published file's Uri, so the details
+  screen can say where a finished file went. Old records decode
+  with no Uri.
+- The build waited twice on loopback permission approvals (Gradle
+  daemon, then the test worker); both were approved and the build
+  ran through. The kotlinc "Failed connecting to the daemon in 4
+  retries" messages appeared again during compiles; the build fell
+  back and succeeded, as in Phases 1–6.
+
+### Honest limits
+
+- The per-version tests (Android 8, 10, 12, 13, 14, 15, 16) and the
+  manufacturer battery test are unchecked: they need real devices
+  or an emulator, which this VM does not have. The version gates
+  are unit-tested and the merged manifest is verified, but live
+  behaviour on those versions is not.
+- Unverified live: a download surviving while the app is
+  backgrounded or swiped away, the notifications appearing, pause
+  and cancel from a notification, the post-restart notification,
+  files appearing in the public Downloads folder or a picked folder,
+  and the storage-permission flow on Android 8–9.
+
 ## v0.6.0 — 2026-12-01 (Phase 6: User Interface)
 
 The app now has its real screens. The dashboard shows live status, a

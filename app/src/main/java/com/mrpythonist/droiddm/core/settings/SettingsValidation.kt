@@ -9,6 +9,9 @@ enum class DownloadLocation {
 
     /** The public Downloads collection through MediaStore. Phase 7. */
     PUBLIC_DOWNLOADS,
+
+    /** A folder the user picked with the Storage Access Framework. Phase 7. */
+    CUSTOM_FOLDER,
 }
 
 /**
@@ -37,6 +40,7 @@ object SettingsValidation {
     /** Parses a stored location, falling back to the app-private folder. */
     fun parseLocation(raw: String?): DownloadLocation = when (raw) {
         DownloadLocation.PUBLIC_DOWNLOADS.name -> DownloadLocation.PUBLIC_DOWNLOADS
+        DownloadLocation.CUSTOM_FOLDER.name -> DownloadLocation.CUSTOM_FOLDER
         else -> DownloadLocation.APP_PRIVATE
     }
 

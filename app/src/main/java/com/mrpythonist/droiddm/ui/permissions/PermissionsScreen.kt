@@ -63,6 +63,11 @@ fun PermissionsScreen(onBack: () -> Unit) {
     ) {
         permissionState = PermissionManager.collectState(context)
     }
+    val storageLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) {
+        permissionState = PermissionManager.collectState(context)
+    }
 
     Column(
         modifier = Modifier
@@ -112,6 +117,20 @@ fun PermissionsScreen(onBack: () -> Unit) {
             actionLabel = stringResource(R.string.perm_open_settings),
             onAction = { context.startActivity(PermissionManager.accessibilitySettingsIntent()) },
         )
+        // Storage exists only on Android 8-9: the public Downloads
+        // folder needs it there, and Android 10+ does not have the
+        // permission at all (MediaStore is used instead).
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            PermissionRow(
+                title = stringResource(R.string.perm_storage_title),
+                body = stringResource(R.string.perm_storage_body),
+                granted = permissionState.storageGranted,
+                actionLabel = stringResource(R.string.perm_allow),
+                onAction = {
+                    storageLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                },
+            )
+        }
 
         Spacer(modifier = Modifier.weight(1f))
         TextButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) {

@@ -480,3 +480,102 @@ computed in the composable body first.
 The Downloads screen uses `PrimaryTabRow` instead; the old `TabRow`
 is deprecated in the BOM this project pins (2025.12.01, Material 3
 1.4.0). The swap is mechanical and the tabs are unchanged.
+
+## 20. Phase 7 system-integration decisions (2026-12-01)
+
+### Two channels, and the choices gate posting, not existence
+
+The progress channel and the downloads channel are both always
+created. Deleting a channel the user may have customised in system
+Settings would be rude, and the foreground service needs the
+progress channel to exist whenever a download runs — even when the
+user turned live progress off, because Android requires *some*
+notification while a foreground service runs. The three choices
+therefore gate whether a notification is posted. Turning progress
+off shows a minimal "a download is running" notification instead of
+live progress, and the Settings screen says so.
+
+### The controller decides, the application posts, the service anchors
+
+Notification logic is split three ways on purpose. The pure
+`DownloadNotificationController` turns task snapshots into events
+(progress, completed, failed, dismiss) and is unit-tested with a
+fake clock. The application posts the events, so completion and
+failure notifications are posted even when the foreground service
+could not start. The service itself only anchors the process in the
+foreground and keeps its own notification current. Nothing in the
+controller touches Android, so its throttle (1 second or 64 KiB)
+is deterministic in tests.
+
+### The service runs only while a download is downloading
+
+A queued task alone does not hold the service up: with the Wi-Fi
+gate holding it, the service stops and the application restarts it
+when the download actually starts. Holding a foreground service for
+a task that is not progressing would cost battery for nothing.
+`START_STICKY` is still right: after a system kill the service
+comes back, re-reads the task list, and stops itself again when
+there is nothing to download.
+
+### A failed background service start is a fallback, not a crash
+
+On Android 12+ the system throws when a foreground service is
+started from the background, and there is no exemption that covers
+a download started while the app is backgrounded. The application
+catches the failure and the download keeps running in the app
+process, exactly as it did before Phase 7. Only the background
+protection is lost, and the Downloads screen still shows the
+result. The same restraint applies at boot: the boot receiver
+never starts a service and never resumes a download. It only tells
+the user that interrupted downloads are waiting, paused.
+
+### Publish on completion, as a copy, not a stream into the destination
+
+A finished file is published by copying it to the chosen location
+and then deleting the app-private copy. Streaming directly into a
+MediaStore pending entry or a SAF document would save one I/O pass,
+but it would put the network stream, the destination write, and the
+resume bookkeeping in the same code path, and a failure halfway
+would leave a half-written file in the user's Downloads. The copy
+happens after the file is verified (size + SHA-256), so a failed
+publish never loses a download: the app-private file stays, and the
+history record has no public Uri. The extra I/O pass is the price
+of that safety, and it is recorded here rather than hidden.
+
+### Public Downloads has two implementations, by API level
+
+Android 10+ uses MediaStore.Downloads with the `IS_PENDING` flag,
+so the file never appears half-written. Android 8-9 has no such
+collection, so the legacy public directory is used, and that needs
+WRITE_EXTERNAL_STORAGE — declared with `maxSdkVersion="28"` so it
+is never requested on newer Android. The resolver falls back to the
+app-private folder, with a reason, when the permission is missing;
+the Settings screen shows the reason and a link to Permissions.
+
+### SAF is the custom-folder route, and the pick is the permission
+
+A user-picked folder needs no storage permission on any API level:
+the pick itself, kept as a persisted URI permission, is the
+permission. The engine checks the permission is still held before
+writing there; a revoked grant falls back to the app-private
+folder, with a reason, instead of failing the download.
+
+### No battery-optimization exemption request
+
+The app does not request `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
+That request is restricted by Play policy, and this app has no
+background work that justifies it — downloads are user-initiated
+and foreground-serviced while they run. Settings instead shows the
+current state, links to the system battery settings, and notes the
+manufacturers known to stop background apps. The notes are guidance
+for the user, not verified per-device behaviour: the
+manufacturer battery matrix is unverified on this VM.
+
+### Version gates are pure functions of the API level
+
+`PlatformCapabilities` takes the API level as a parameter instead
+of reading `Build.VERSION.SDK_INT`, so the whole compatibility
+matrix is unit-tested. The app passes the real SDK level at the one
+call site. The per-version and per-manufacturer *tests* stay
+unchecked: they need real devices or an emulator, which this VM
+does not have.
