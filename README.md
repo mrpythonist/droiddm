@@ -43,7 +43,7 @@ DroidDM does not record your screen, read private messages, collect browsing his
 
 ## Status
 
-Phase 8, Security & Privacy (v0.8.0), is implemented, built, and pushed (head 146f6586). DroidDM detects what is playing through media sessions, shows it live on Home, turns the floating button's icon green while playback is detected, downloads direct files, and keeps a download running in the background with a dataSync foreground service and progress notifications. Completed files go to the location you choose in Settings. Phase 8 hardened the download path: redirects are followed by hand under a strict policy, error messages are scrubbed of links, every permission is audited with its justification, app backup is off, and Settings has "Delete all my data" plus a privacy policy. Phase 9, Performance & APK Optimization (v0.9.0), is implemented and built (not yet pushed): the dependency graph was audited and cleaned, the APK and AAB were measured (universal APK 1,892,267 bytes, AAB 4,380,176 bytes, about 1.57 MB per ABI on Play), and the results are documented in PERFORMANCE.md. Startup time, CPU, RAM, battery, and leaks still need a real phone and are marked unmeasured there. See DEVELOPMENT_STATUS.md for the full checklist, and DEVELOPMENT_ROADMAP.md for the phase plan.
+Phase 8, Security & Privacy (v0.8.0), is implemented, built, and pushed (head 146f6586). DroidDM detects what is playing through media sessions, shows it live on Home, turns the floating button's icon green while playback is detected, downloads direct files, and keeps a download running in the background with a dataSync foreground service and progress notifications. Completed files go to the location you choose in Settings. Phase 8 hardened the download path: redirects are followed by hand under a strict policy, error messages are scrubbed of links, every permission is audited with its justification, app backup is off, and Settings has "Delete all my data" plus a privacy policy. Phase 9, Performance & APK Optimization (v0.9.0), is implemented, built, and pushed (head b03b2677): the dependency graph was audited and cleaned, the APK and AAB were measured (universal APK 1,892,267 bytes, AAB 4,380,176 bytes, about 1.57 MB per ABI on Play), and the results are documented in PERFORMANCE.md. Startup time, CPU, RAM, battery, and leaks still need a real phone and are marked unmeasured there. Phase 10, Testing & QA (v0.10.0), is implemented and built (not yet pushed): the suite grew from 274 to 349 tests, all passing, including engine-level integration tests against a loopback server, and the testing found and fixed one real defect — a running download was published as QUEUED, which also broke the concurrency limit mid-download. The full report is in QA_REPORT.md. See DEVELOPMENT_STATUS.md for the full checklist, and DEVELOPMENT_ROADMAP.md for the phase plan.
 
 Current phase work:
 
@@ -93,13 +93,22 @@ Current phase work:
   privacy policy (PRIVACY.md). 274/274 unit tests pass, release APK
   1,892,812 bytes (1.80 MiB). This was a code self-audit, not a
   penetration test.
-- Phase 9 v0.9.0: performance and APK optimization. Built, not yet
-  pushed. Dependencies audited and cleaned (545 bytes saved; R8 had
+- Phase 9 v0.9.0: performance and APK optimization. Pushed (head
+  b03b2677). Dependencies audited and cleaned (545 bytes saved; R8 had
   already stripped the unused classes), universal APK 1,892,267
   bytes (1.80 MiB), AAB 4,380,176 bytes (4.18 MiB), about 1.57 MB
   per ABI on Play, well under the 10 MB target. 274/274 unit tests
   pass. Startup time, CPU, RAM, battery, and leaks are unmeasured
   and need a phone; see PERFORMANCE.md.
+- Phase 10 v0.10.0: testing and QA. Built, not yet pushed. The
+  suite grew from 274 to 349 tests, all passing, including
+  engine-level integration tests against a loopback server (pause,
+  resume, retry, recovery, gates, concurrency, shutdown). The
+  testing found and fixed one real defect: a running download was
+  published as QUEUED, which also broke the concurrency limit
+  mid-download. Release APK 1,892,275 bytes (1.80 MiB). Full
+  report in QA_REPORT.md. Supported apps and manufacturers still
+  need real devices and stay unchecked.
 
 ## Supported apps (detection)
 

@@ -8,7 +8,7 @@ Minimum Android: Android 8.0 (API 26)
 Target APK Size: ≤ 10 MB per ABI (optimization target)
 Release Target: v1.0.0
 
-Status: Phase 9 COMPLETE 2026-12-01 (17/24 items; 7 device-only measurements unchecked). Phases 0-8 pushed (head 146f6586). Gradle release build WORKS. Release APK 1,892,267 bytes (1.80 MiB), AAB 4,380,176 bytes (4.18 MiB), 274/274 unit tests pass via Gradle. Live on-phone run still unverified (Aqib-only). Phases 10-11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
+Status: Phase 10 COMPLETE 2026-12-01 (25/27 items; 2 device-only items unchecked). Phases 0-9 pushed (head b03b2677). Gradle release build WORKS. Release APK 1,892,275 bytes (1.80 MiB), 349/349 unit tests pass via Gradle (75 new in Phase 10). Live on-phone run still unverified (Aqib-only). Phase 11 unchecked. Schedule: one phase per day, daily cron ~11:45 PKT, push-gated (build-and-verify only, push after Aqib's yes).
 Repo: mrpythonist/droiddm (empty at start).
 
 ---
@@ -450,35 +450,46 @@ after v0.5.0 is pushed.
 - UNCHECKED (7, all need a real phone with profiling tools — no device/emulator on this VM): cold startup time, warm startup time, idle CPU, overlay CPU, RAM consumption, memory-leak investigation, battery consumption. Aqib-only, recorded as unmeasured in PERFORMANCE.md, never as numbers.
 - Docs: new PERFORMANCE.md (all measured numbers with how they were measured, device-only numbers marked unmeasured, full size history); CHANGELOG v0.9.0; README status + APK baseline; TECHNICAL_DECISIONS section 22; ARCHITECTURE Phase 9 status. Next: Phase 10 v0.10.0, after v0.9.0 is pushed.
 
+### 2026-12-01 — Phase 10 v0.10.0 COMPLETE (25/27; 2 device-only items unchecked)
+
+- 75 new tests (274 -> 349, all passing, 0 failures). Engine-level integration tests run a real DownloadEngine against a loopback HTTP server (JDK HttpServer, no new dependency) with a new test FakeContext whose files directory is a temp dir, so DataStore reads/writes real files on the JVM: DownloadEngineTest grew to 16 tests (end-to-end, duplicate, already-downloaded, pause/resume, cancel, retry after server errors, network gate holds/opens, two-at-once + third waits, runtime limit change, interrupted recovery, delete-all, progress monotonic, gate closing mid-download, scope shutdown, history survives recreation). Pure-logic coverage added: MimeTypeResolverTest 8, StorageCheckTest 6, PermissionDenialTest 6, PlaybackStateSequencesTest 6, OkHttpHttpErrorsTest 5, DownloadQueueConcurrencyTest 6, NetworkGateCasesTest 5, DetectionDiagnosticsTest 6, OverlayLifecycleTest 5, PermissionRevocationTest 6. Existing coverage verified green, not assumed: UrlValidatorTest 14, FileNameResolverTest 15, SpeedTrackerTest 4, RetryPolicyTest 3, ResumePolicyTest 8, InterruptedDownloadFinderTest 5, DownloadNotificationControllerTest 11, DetectionEnabledAppsTest 4, DetectionPolicyTest 8, OverlayStateTest 8, OverlayPositionerTest 12, OkHttpDownloaderTest 10.
+- FakeContext notes: 104 abstract methods on Context; generated from the API 36 stub by reflection because javap wraps long signatures (silently dropped 9 methods) and the stub carries no nullability annotations (the Kotlin compiler reads nullability from the SDK's external annotations, so the 29 signatures it rejected were taken from its own error list verbatim). Only the file-system surface is real; every other method returns a neutral default and fails loudly with an NPE if called. The generator itself is not checked in; the fake is.
+- One real defect found and fixed (critical): DownloadEngine.pump() marked the queue entry DOWNLOADING but launched runDownload(next) with the original QUEUED copy, so the first progress publish overwrote the queue entry back to QUEUED — a running download showed as "Queued" in the UI, and runningCount() dropped to 0 mid-download so the concurrency limit broke. Found because the state-aware probes timed out while the progress-only test passed. Fix: pass the DOWNLOADING copy into runDownload. finish() and fail() already set terminal states explicitly, so nothing else changed. All 16 engine tests pass after the fix.
+- No separate high-priority defect found: full suite green, engine scenarios all behave as specified; recorded explicitly in QA_REPORT.md rather than checked silently.
+- Two test-harness lessons recorded in QA_REPORT.md and TECHNICAL_DECISIONS section 23: the flaky endpoint must fail 3 times to exercise two GET retries (HEAD consumes one failure), and the slow endpoint must honour Range (the first version ignored Range while advertising Accept-Ranges, and the engine correctly treated 200-with-resume as a restart — the server was fixed, not the engine).
+- Build: `./gradlew assembleRelease testDebugUnitTest` — BUILD SUCCESSFUL in 9m 41s. **349/349 unit tests pass, 0 failures** (75 new Phase 10, 274 carried over). Release APK **1,892,275 bytes (1.80 MiB)**, versionCode 10, versionName 0.10.0, compileSdk/targetSdk 36, minSdk 26, debug-signed, aapt2-verified. R8 ran (usage.txt 50,492 entries), resource shrinking ran (resources.txt 565 lines). kotlinc printed "Failed connecting to the daemon in 4 retries" during one compile; the build fell back and succeeded (same as Phases 1-9). A separate `assembleRelease` run after the version bump (9 -> 10) took 7m 21s and produced the 1,892,275-byte APK quoted above.
+- UNCHECKED (2, both need a real device — no device/emulator on this VM): test supported applications (playback detection in YouTube, Facebook, Instagram, Chrome, Firefox on real apps) and test multiple Android manufacturers. Also device-only and recorded as unverified in QA_REPORT.md, never passed: live network switching, overlay over real apps, overlay CPU/RAM, startup/RAM/battery/leaks, large-file download on a real network, insufficient storage at engine level (the JVM free-space stub reports unlimited space; the decision itself is tested), overlay service start/stop on a phone.
+- Docs: new QA_REPORT.md (what was tested, test counts, what passed, what failed and was fixed, what remains device-only, regression result); CHANGELOG v0.10.0; README status + Phase 10 entry (also corrected the stale "Phase 9 not yet pushed" line — Phase 9 was pushed at head b03b2677); TECHNICAL_DECISIONS section 23. Next: Phase 11 v1.0.0, after v0.10.0 is pushed.
+
 ## Phase 10 – Testing & Quality Assurance (v0.10.0)
 
-- [ ] Test playback state transitions
-- [ ] Test detection filtering
-- [ ] Test overlay lifecycle
-- [ ] Test permission denial
-- [ ] Test permission revocation
-- [ ] Test URL validation
-- [ ] Test HTTP errors
-- [ ] Test MIME detection
-- [ ] Test filename handling
-- [ ] Test download progress
-- [ ] Test pause functionality
-- [ ] Test resume functionality
-- [ ] Test retry functionality
-- [ ] Test interrupted downloads
-- [ ] Test insufficient storage
-- [ ] Test duplicate downloads
-- [ ] Test service shutdown
-- [ ] Test service recovery
-- [ ] Test network switching
-- [ ] Test Android lifecycle interruptions
-- [ ] Test multiple concurrent downloads
+- [x] Test playback state transitions
+- [x] Test detection filtering
+- [x] Test overlay lifecycle
+- [x] Test permission denial
+- [x] Test permission revocation
+- [x] Test URL validation
+- [x] Test HTTP errors
+- [x] Test MIME detection
+- [x] Test filename handling
+- [x] Test download progress
+- [x] Test pause functionality
+- [x] Test resume functionality
+- [x] Test retry functionality
+- [x] Test interrupted downloads
+- [x] Test insufficient storage
+- [x] Test duplicate downloads
+- [x] Test service shutdown
+- [x] Test service recovery
+- [x] Test network switching
+- [x] Test Android lifecycle interruptions
+- [x] Test multiple concurrent downloads
 - [ ] Test supported applications
 - [ ] Test multiple Android manufacturers
-- [ ] Perform regression testing
-- [ ] Fix critical defects
-- [ ] Fix high-priority defects
-- [ ] Complete QA report
+- [x] Perform regression testing
+- [x] Fix critical defects
+- [x] Fix high-priority defects
+- [x] Complete QA report
 
 ## Phase 11 – Production Release (v1.0.0)
 

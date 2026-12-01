@@ -1,5 +1,52 @@
 # Changelog
 
+## v0.10.0 — 2026-12-01 (Phase 10: Testing & Quality Assurance)
+
+A testing phase: the suite grew from 274 to **349 tests, all
+passing**, and the testing found one real defect in the download
+engine and fixed it. Nothing about what the app does changed,
+except that a running download is now reported as running.
+
+### Tested
+
+- **75 new tests.** Engine-level integration tests run a real
+  `DownloadEngine` against a loopback HTTP server, with a
+  `FakeContext` whose files directory is a temp dir so DataStore
+  works on the JVM: end-to-end download, duplicate and
+  already-downloaded, pause/resume, cancel, retry after server
+  errors, the network gate, concurrency limits, interrupted
+  recovery, delete-all, progress, scope shutdown, history
+  persistence. Plus pure-logic coverage for playback state
+  sequences, detection filtering, overlay lifecycle, permission
+  denial and revocation, MIME detection, HTTP errors, and
+  insufficient-storage decisions. Full list in QA_REPORT.md.
+- **Regression: 349/349 pass, 0 failures.** The three Phase 4
+  bugs the suite was built to catch (resume hash, MIME wins over
+  extension, ETag restart) are still covered and still pass.
+
+### Fixed
+
+- **A running download was published as QUEUED.** `pump()` marked
+  the queue entry DOWNLOADING but launched the download with the
+  original QUEUED copy, so the first progress update overwrote
+  the queue entry back to QUEUED. The Downloads screen showed a
+  running download as "Queued", and the concurrency limit broke
+  mid-download (`runningCount()` dropped to 0). Fixed by passing
+  the DOWNLOADING copy into `runDownload`. Found by the new
+  engine tests, not by inspection.
+- No other defect was found: no separate high-priority defect
+  exists, recorded explicitly in QA_REPORT.md on the evidence of
+  the green suite.
+
+### Not tested (needs a real phone)
+
+- Supported applications (playback detection in YouTube,
+  Facebook, Instagram, Chrome, Firefox on real apps) and multiple
+  Android manufacturers. Both stay unchecked in the Phase 10
+  checklist. Live network switching, overlay over real apps,
+  startup time, CPU, RAM, battery, and leaks remain unverified;
+  the v0.7.0 on-phone test sheet is the current one.
+
 ## v0.9.0 — 2026-12-01 (Phase 9: Performance & APK Optimization)
 
 A measurement phase: the app was audited, measured, and documented.

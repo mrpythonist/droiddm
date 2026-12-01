@@ -351,9 +351,17 @@ class DownloadEngine(
             // change re-runs this through onConnectivityChanged().
             if (!isNetworkAllowed()) return
             val next = queue.nextToStart() ?: return
-            queue.update(next.copy(state = DownloadState.DOWNLOADING))
+            // Pass the DOWNLOADING copy into runDownload, not the
+            // QUEUED one: the download's progress publishes are copies
+            // of that task, so a stale QUEUED copy would overwrite the
+            // queue entry back to QUEUED mid-download (and
+            // runningCount() would drop to 0, breaking the limit).
+            // Found by the Phase 10 engine tests: a running download
+            // was published as QUEUED with rising progress.
+            val running = next.copy(state = DownloadState.DOWNLOADING)
+            queue.update(running)
             publish()
-            val job = scope.launch { runDownload(next) }
+            val job = scope.launch { runDownload(running) }
             jobs[next.id] = job
         }
     }

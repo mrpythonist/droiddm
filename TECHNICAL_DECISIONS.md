@@ -721,3 +721,54 @@ optimization to make. The AGP-generated ART profile
 (`assets/dexopt/baseline.prof`, 7,673 bytes) ships in the APK;
 its effect is unmeasured. A Macrobenchmark baseline-profile run
 needs a device and was not attempted here.
+
+## 23. Phase 10 testing and QA decisions (2026-12-01)
+
+### Engine tests run on the JVM with a fake Context, not Robolectric
+
+`DownloadEngine` needs a `Context`, and the JVM stubs throw.
+Robolectric would have been a new test dependency with its own
+SDK downloads; a hand-written fake is 104 abstract methods.
+`FakeContext` is generated from the API 36 stub by reflection,
+with only the file-system surface real (a temp dir, so DataStore
+works) and every other method returning a neutral default that
+fails loudly if called. Two things made this harder than it
+looks: `javap` wraps long signatures, so it silently dropped 9
+methods; and the stub carries no nullability annotations — the
+Kotlin compiler reads nullability from the SDK's external
+annotations, so the 29 signatures it rejected were taken from
+the compiler's own error list, verbatim. The generator script
+lives in the test source's history, not in the repo: the fake is
+checked in, the one-off generator is not.
+
+### The pump bug: the task passed to runDownload must be the DOWNLOADING copy
+
+`pump()` updated the queue entry to DOWNLOADING but launched
+`runDownload(next)` with the original QUEUED copy. Progress
+publishes are copies of that task, so the first update overwrote
+the queue entry back to QUEUED — the UI showed a running
+download as "Queued", and `runningCount()` dropped to 0, so the
+concurrency limit broke mid-download. The fix is to pass the
+DOWNLOADING copy in. It was found by the Phase 10 engine tests,
+not by inspection: the progress-only test passed while the
+state-aware probes timed out, which is what pointed at the
+state rather than the download. See QA_REPORT.md.
+
+### A flaky test server must account for the HEAD request
+
+The engine issues HEAD before the download loop, so a flaky
+endpoint set to fail twice only fails one GET. The retry test
+fails three times to exercise two GET retries (delays 1 s, 2 s).
+Similarly, the slow test endpoint must honour Range: the first
+version ignored Range while advertising `Accept-Ranges: bytes`,
+and the engine correctly treated the 200-with-resume response as
+a restart. That is the designed behaviour for a lying server,
+not a bug, so the server was fixed instead of the engine.
+
+### "Fix high-priority defects" is checked on evidence, not on absence
+
+One critical defect was found and fixed (the pump bug). No
+separate high-priority defect was found: the full suite is green
+and the engine scenarios all behave as specified. The item is
+checked with that stated explicitly in QA_REPORT.md, rather than
+left unchecked for having nothing to fix or checked silently.
